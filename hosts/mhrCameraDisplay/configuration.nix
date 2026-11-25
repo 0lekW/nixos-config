@@ -16,6 +16,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/common.nix
+    ./kiosk.nix
   ];
 
   networking.hostName = "mhrCameraDisplay";
@@ -39,6 +40,11 @@
     "console=tty0"
   ];
 
+  # Mesa and the GBM backend for the VideoCore GPU. Without this there is no
+  # /run/opengl-driver and mpv cannot create a GBM device, so it falls back to
+  # software rendering or fails to start at all.
+  hardware.graphics.enable = true;
+
   # brcmfmac firmware for the onboard BCM43455. Without this there is no wlan0
   # at all, and the box is unreachable until someone walks over with a cable.
   hardware.enableRedistributableFirmware = true;
@@ -48,6 +54,19 @@
   # secrets set up yet. common.nix already turns NetworkManager on; removing it
   # would strand the box the moment this config is switched to.
   networking.networkmanager.enable = true;
+
+  # Native Tailscale, not the container the three x86 hosts run: Docker is off
+  # here and there is no sops on this host, so an auth key would have nowhere
+  # to live. Authenticate once by hand with `sudo tailscale up --accept-routes`;
+  # the state in /var/lib/tailscale survives rebuilds.
+  #
+  # --accept-routes matters because mhrLab advertises its LAN as a subnet
+  # route, which is how this box reaches Frigate while it sits on Olek's LAN.
+  services.tailscale = {
+    enable = true;
+    useRoutingFeatures = "client";
+  };
+  networking.firewall.trustedInterfaces = [ "tailscale0" ];
 
   # No containers on this host. common.nix enables Docker for the three x86
   # servers, which is just SD-card wear and boot time on a kiosk.
@@ -90,6 +109,9 @@
     # If `ddcutil detect` finds nothing, brightness is OSD-buttons-only and the
     # button board has to stay reachable in whatever case this ends up in.
     ddcutil
+    # The kiosk player, and ffprobe for poking at streams by hand.
+    mpv
+    ffmpeg
   ];
 
   system.stateVersion = "26.05"; # installed from the 26.05 aarch64 SD image
