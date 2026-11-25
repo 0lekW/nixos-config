@@ -25,12 +25,16 @@
     }:
     let
       system = "x86_64-linux";
-      overlay-unstable = final: prev: {
-        unstable = import nixpkgs-unstable {
-          inherit system;
-          config.allowUnfree = true;
+      # Parameterised by system because mhrCameraDisplay is a Pi (aarch64) and
+      # the rest are x86_64.
+      mkUnstableOverlay =
+        system: final: prev: {
+          unstable = import nixpkgs-unstable {
+            inherit system;
+            config.allowUnfree = true;
+          };
         };
-      };
+      overlay-unstable = mkUnstableOverlay system;
     in
     {
       nixosConfigurations.homelab = nixpkgs.lib.nixosSystem {
@@ -77,6 +81,23 @@
           sops-nix.nixosModules.sops
           { sops.package = sops-nix.packages.${system}.sops-install-secrets; }
           ./hosts/mhrLab/configuration.nix
+        ];
+      };
+
+      # Pi 4 driving a 14" eDP panel, bound for the mhr household. Shares
+      # nixpkgs-mhrlab because it was installed from a 26.05 SD image, not
+      # because it has anything else to do with mhrLab's hardware.
+      # No sops-nix: this host has no secrets yet.
+      nixosConfigurations.mhrCameraDisplay = nixpkgs-mhrlab.lib.nixosSystem {
+        system = "aarch64-linux";
+        modules = [
+          (
+            { ... }:
+            {
+              nixpkgs.overlays = [ (mkUnstableOverlay "aarch64-linux") ];
+            }
+          )
+          ./hosts/mhrCameraDisplay/configuration.nix
         ];
       };
     };
