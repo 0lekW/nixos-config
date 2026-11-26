@@ -77,12 +77,11 @@ My personal NixOS flake-based system configurations.
 **Purpose:** Wall display at the same location as mhrLab, showing the four cameras live.
 
 - **camera-wall** (`kiosk.nix`) — ffmpeg tiles the four camera substreams into one 1080p picture, mpv draws it straight to KMS/DRM on tty1. No X server or compositor, and no web UI
-- **Streams** — Pulled from mhrLab's go2rtc as `cam1_sub`..`cam4_sub`, 640x480 at 15fps. The 4K main streams are far beyond software decoding on this hardware
+- **Streams** — Pulled from mhrLab's go2rtc as `cam1_sub`..`cam4_sub`, 640x480 at 15fps.
 - **Tailscale** — Joins the tailnet as `mhrcameradisplay` and accepts mhrLab's subnet route
 
 **To-do (mhrCameraDisplay):**
-- [ ] Heatsink and a case before it goes on a wall
-- [ ] Wifi profile for the house, unless it stays on ethernet
+- [ ] 
 
 ---
 
