@@ -1,11 +1,8 @@
 # Raspberry Pi 4 Model B driving a 14" NT140FHM-N47 eDP panel through an
-# HDMI->eDP controller board. Destined for the mhr household as a camera wall
-# display; it sits on Olek's LAN while it is being built.
+# HDMI->eDP controller board. Camera wall display for the mhr household.
 #
-# Deliberately NOT using nixos-hardware's raspberry-pi-4 module. The generic
-# aarch64 kernel from the official SD image already drives HDMI, the onboard
-# BCM43455 wifi and ethernet on this board. The vendor kernel brings more
-# breakage than it fixes here, so only revisit if something concrete needs it.
+# No nixos-hardware: the generic aarch64 kernel already drives HDMI, the
+# onboard BCM43455 wifi and ethernet.
 {
   lib,
   pkgs,
@@ -21,9 +18,8 @@
 
   networking.hostName = "mhrCameraDisplay";
 
-  # common.nix assumes an x86 box with UEFI. This one boots
-  # firmware -> U-Boot -> /boot/extlinux/extlinux.conf, so systemd-boot has to
-  # go or the two bootloader modules conflict and the Pi stops booting.
+  # Boots firmware -> U-Boot -> /boot/extlinux/extlinux.conf, so common.nix's
+  # systemd-boot has to go or the two conflict.
   boot.loader = {
     systemd-boot.enable = lib.mkForce false;
     efi.canTouchEfiVariables = lib.mkForce false;
@@ -31,50 +27,40 @@
     generic-extlinux-compatible.enable = true;
   };
 
-  # Same console list the SD image shipped with. The LAST console= wins, so
-  # tty0 stays primary and boot output keeps landing on the panel. Drop tty0
-  # and a black screen on boot looks like a display fault when it isn't.
+  # The last console= wins, so tty0 stays primary and boot output reaches the
+  # panel.
   boot.kernelParams = [
     "console=ttyS0,115200n8"
     "console=ttyAMA0,115200n8"
     "console=tty0"
   ];
 
-  # Mesa and the GBM backend for the VideoCore GPU. Without this there is no
-  # /run/opengl-driver and mpv cannot create a GBM device, so it falls back to
-  # software rendering or fails to start at all.
+  # Mesa and GBM for the VideoCore GPU. Without /run/opengl-driver mpv cannot
+  # create a GBM device.
   hardware.graphics.enable = true;
 
-  # brcmfmac firmware for the onboard BCM43455. Without this there is no wlan0
-  # at all, and the box is unreachable until someone walks over with a cable.
+  # brcmfmac firmware for the onboard BCM43455; no wlan0 without it.
   hardware.enableRedistributableFirmware = true;
 
-  # The wifi credentials are held by NetworkManager on disk rather than
-  # declared here, because the PSK would need sops and this host has no
-  # secrets set up yet. common.nix already turns NetworkManager on; removing it
-  # would strand the box the moment this config is switched to.
+  # Wifi credentials stay in NetworkManager on disk: declaring the PSK needs
+  # sops, which this host has no setup for.
   networking.networkmanager.enable = true;
 
-  # Native Tailscale, not the container the three x86 hosts run: Docker is off
-  # here and there is no sops on this host, so an auth key would have nowhere
-  # to live. Authenticate once by hand with `sudo tailscale up --accept-routes`;
-  # the state in /var/lib/tailscale survives rebuilds.
-  #
-  # --accept-routes matters because mhrLab advertises its LAN as a subnet
-  # route, which is how this box reaches Frigate while it sits on Olek's LAN.
+  # Native rather than the container the x86 hosts run, since Docker is off
+  # here. Authenticate once with `sudo tailscale up --accept-routes`; the state
+  # in /var/lib/tailscale survives rebuilds.
   services.tailscale = {
     enable = true;
     useRoutingFeatures = "client";
   };
   networking.firewall.trustedInterfaces = [ "tailscale0" ];
 
-  # No containers on this host. common.nix enables Docker for the three x86
-  # servers, which is just SD-card wear and boot time on a kiosk.
+  # No containers here, so skip common.nix's Docker and its SD-card wear.
   virtualisation.docker.enable = lib.mkForce false;
   virtualisation.docker.rootless.enable = lib.mkForce false;
 
-  # Set by hand with `passwd`; only used at the physical console, since
-  # common.nix leaves SSH key-only.
+  # Password set by hand with `passwd`, for the physical console only: SSH is
+  # key-only.
   users.users.nixos = {
     isNormalUser = true;
     extraGroups = [
@@ -82,18 +68,15 @@
       "wheel"
     ];
     openssh.authorizedKeys.keys = [
-      # Olek's desktop
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINp0RMo9XWxdu7y2ZcYpPm5+0Ne+QvcVa9guJYch8XyV alexw@DESKTOP-PGJ65GF"
     ];
   };
 
-  # Keeps `nixos-rebuild` over SSH working unattended. This box is a headless
-  # appliance on a LAN with key-only SSH; flip it back if that stops being true.
+  # Unattended `nixos-rebuild` over SSH.
   security.sudo.wheelNeedsPassword = false;
 
-  # This is a 1GB Pi 4. Nix evaluation alone OOMs on it with no swap, which is
-  # how the first rebuild on this box died. zram absorbs most of the pressure
-  # in RAM; the file on the SD card is the backstop for peaks during a build.
+  # 1GB of RAM: nix evaluation alone OOMs without swap. zram takes most of it,
+  # the SD card file is the backstop for build peaks.
   zramSwap.enable = true;
   swapDevices = [
     {
@@ -105,14 +88,10 @@
   environment.systemPackages = with pkgs; [
     git
     vim
-    # To find out whether the controller board exposes brightness over DDC/CI.
-    # If `ddcutil detect` finds nothing, brightness is OSD-buttons-only and the
-    # button board has to stay reachable in whatever case this ends up in.
     ddcutil
-    # The kiosk player, and ffprobe for poking at streams by hand.
     mpv
     ffmpeg
   ];
 
-  system.stateVersion = "26.05"; # installed from the 26.05 aarch64 SD image
+  system.stateVersion = "26.05";
 }

@@ -72,6 +72,18 @@ My personal NixOS flake-based system configurations.
 **To-do (mhrLab):**
 - [ ] 
 
+### mhrCameraDisplay
+**Hardware:** Raspberry Pi 4 Model B (1GB), 32GB microSD, 14" NT140FHM-N47 eDP panel on an HDMI->eDP controller board.
+**Purpose:** Wall display at the same location as mhrLab, showing the four cameras live.
+
+- **camera-wall** (`kiosk.nix`) — ffmpeg tiles the four camera substreams into one 1080p picture, mpv draws it straight to KMS/DRM on tty1. No X server or compositor, and no web UI
+- **Streams** — Pulled from mhrLab's go2rtc as `cam1_sub`..`cam4_sub`, 640x480 at 15fps. The 4K main streams are far beyond software decoding on this hardware
+- **Tailscale** — Joins the tailnet as `mhrcameradisplay` and accepts mhrLab's subnet route
+
+**To-do (mhrCameraDisplay):**
+- [ ] Heatsink and a case before it goes on a wall
+- [ ] Wifi profile for the house, unless it stays on ethernet
+
 ---
 
 ## Repository layout

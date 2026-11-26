@@ -1,19 +1,11 @@
-# The actual job: the four cameras live on the panel, from boot, with nothing
-# underneath them.
-#
-# ffmpeg pulls the four streams and tiles them into one 1080p picture; mpv
-# draws that straight to KMS/DRM. No X server and no Wayland compositor: on a
-# 1GB Pi the compositor would cost more memory than the video does.
+# Four cameras tiled fullscreen on the panel from boot. ffmpeg pulls and tiles
+# the streams, mpv draws the result straight to KMS/DRM with no compositor.
 { pkgs, ... }:
 
 let
-  # The cameras' small streams, not the main ones. The main feeds are 3840x2160
-  # at 15fps each, and four of those are far beyond a Pi 4 with no video
-  # decoder. These are 640x480 at 5fps, which is nothing to decode. go2rtc on
-  # mhrLab republishes them, so the NVR password stays over there.
-  #
-  # Addressed by Tailscale MagicDNS name, not by IP, so the same config works
-  # here on Olek's LAN and later on the mhr household's without an edit.
+  # Substreams, not the 3840x2160 main ones: four 4K decodes are beyond a Pi 4
+  # with no video decoder. go2rtc on mhrLab republishes them, so the NVR
+  # password stays there.
   cams = [
     "rtsp://mhrlab:8554/cam1_sub"
     "rtsp://mhrlab:8554/cam2_sub"
@@ -21,51 +13,27 @@ let
     "rtsp://mhrlab:8554/cam4_sub"
   ];
 
-  # Joined on one line on purpose. A backslash-newline separator here would be
-  # processed as a Nix string escape, unlike the '' block the script body sits
-  # in, and reach the script as two literal characters that ffmpeg reads as a
-  # filename.
   inputs = pkgs.lib.concatMapStringsSep " " (
     url: "-rtsp_transport tcp -i ${url}"
   ) cams;
 
-  # Each camera is scaled to a quarter of the panel and pinned to a corner.
-  # A common fps on every input matters: xstack expects its inputs on one clock,
-  # and four live cameras free-running is how you get a wall that stutters.
-  #
-  # The 640x480 is a squashed 16:9 picture rather than a true 4:3 one, so
-  # stretching back to 960x540 is correct and setsar stops players second
-  # guessing it.
-  # Must match what the cameras actually send. Set it below what they send and
-  # the surplus frames are thrown away here, so raising it on the cameras
-  # alone changes nothing on the panel.
+  # Must match what the cameras send; anything above it is dropped here.
   fps = 15;
 
+  # Each camera fills a quarter of the panel. xstack needs its inputs on one
+  # clock, hence fps on every one. The 640x480 is a squashed 16:9, so
+  # stretching to 960x540 is correct.
   tile =
     i: "[${toString i}:v]fps=${toString fps},scale=960:540,setsar=1[t${toString i}]";
   filter =
     pkgs.lib.concatStringsSep ";" (map tile [ 0 1 2 3 ])
     + ";[t0][t1][t2][t3]xstack=inputs=4:layout=0_0|960_0|0_540|960_540[out]";
 
-  # mpv gets no cache of its own: ffmpeg already absorbs network jitter on the
-  # RTSP side, and buffering seconds of raw 1080p frames again on this side of
-  # a local pipe costs hundreds of megabytes on a box with 865M of RAM.
-  #
-  # ffmpeg tiles, mpv displays. mpv can do both with --lavfi-complex, but
-  # driving four independent live inputs through one filter graph makes it
-  # complain about missing timestamps and invent its own. ffmpeg hands over a
-  # single stream with sane timing instead, and the raw pipe between them is
-  # only about 12MB/s.
-  # At boot the streams are not reachable until wifi has associated and
-  # tailscaled has come up, so ffmpeg fails, the unit dies, and systemd restarts
-  # it two or three times before it sticks. Harmless, but it fills the journal
-  # with errors that look like a broken camera. Wait for mhrLab's RTSP port
-  # instead, and only then start.
+  # The streams are unreachable until wifi and tailscaled come up, and without
+  # this the unit just dies and restarts a few times first. coreutils and bash
+  # need absolute paths: a systemd unit has neither on its PATH.
   waitForStreams = pkgs.writeShellScript "wait-for-streams" ''
     for _ in $(seq 1 60); do
-      # Absolute paths: a systemd unit does not get coreutils or bash on its
-      # PATH, so calling these by name fails silently and the test below can
-      # never succeed, however reachable mhrLab actually is.
       if ${pkgs.coreutils}/bin/timeout 2 ${pkgs.bash}/bin/bash -c "cat < /dev/null > /dev/tcp/mhrlab/8554" 2>/dev/null; then
         exit 0
       fi
@@ -75,6 +43,10 @@ let
     exit 1
   '';
 
+  # mpv can tile this alone with --lavfi-complex, but four live inputs in one
+  # filter graph leaves it inventing timestamps. It gets no cache either:
+  # ffmpeg absorbs the jitter, and buffering raw 1080p again costs hundreds of
+  # megabytes.
   wall = pkgs.writeShellScript "camera-wall" ''
     ${pkgs.ffmpeg}/bin/ffmpeg -hide_banner -loglevel warning -nostdin \
       ${inputs} \
@@ -92,25 +64,15 @@ let
   '';
 in
 {
-  # mpv needs tty1 to itself to become DRM master. Consoles stay on tty2-tty6
-  # (Alt+F2) for fixing things at the panel.
-  #
-  # Both names matter. systemd-getty-generator spawns a getty on the kernel
-  # console TTY as autovt@tty1, which is the same getty@ template under another
-  # instance name, so disabling getty@tty1 alone leaves it holding the TTY and
-  # mpv blocks forever waiting for it.
+  # mpv needs tty1 to become DRM master. systemd-getty-generator spawns
+  # autovt@tty1 from the same template as getty@tty1, so both need disabling or
+  # it holds the TTY. Consoles stay on tty2-tty6.
   systemd.services."getty@tty1".enable = false;
   systemd.services."autovt@tty1".enable = false;
 
-  # The console blanks after ten minutes by default. On a wall display that
-  # looks exactly like a dead box.
-  #
-  # cma: the GPU allocates scanout buffers from a contiguous pool reserved at
-  # boot, and the 64M default is not enough for 1080p here. When it runs dry
-  # mpv fails with DRM_IOCTL_MODE_CREATE_DUMB "Cannot allocate memory" and
-  # draws nothing, while still looking perfectly healthy to systemd.
-  #
-  # Both of these only take effect on reboot, not on nixos-rebuild switch.
+  # consoleblank: a wall display that blanks after ten minutes looks dead.
+  # cma: the 64M default pool is too small for 1080p scanout, and mpv draws
+  # nothing without it. Both need a reboot, not just a switch.
   boot.kernelParams = [
     "consoleblank=0"
     "cma=128M"
@@ -131,8 +93,7 @@ in
     ];
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
-    # Belt and braces: if a getty does get onto tty1, evict it rather than
-    # sitting blocked behind it.
+    # Evict a getty that does reach tty1 rather than blocking behind it.
     conflicts = [
       "getty@tty1.service"
       "autovt@tty1.service"
@@ -148,8 +109,7 @@ in
         "tty"
       ];
 
-      # mpv wants somewhere to put its shader cache; without this it warns on
-      # every start that it cannot write to the service user's empty homedir.
+      # Somewhere for mpv's shader cache.
       CacheDirectory = "camera-wall";
       Environment = [ "XDG_CACHE_HOME=/var/cache/camera-wall" ];
 
@@ -161,14 +121,11 @@ in
       StandardError = "journal";
 
       # xstack needs all four inputs, so one dead camera takes the wall down
-      # until it returns. Ten seconds between tries, because opening four RTSP
-      # streams takes a few seconds on its own and a tighter loop just hammers
-      # mhrLab while it is already unhappy.
+      # until it returns.
       Restart = "always";
       RestartSec = 10;
 
-      # Two minutes of waiting is possible, so the default 90s start timeout
-      # would kill it mid-wait.
+      # Longer than the default 90s, which would kill it mid-wait.
       TimeoutStartSec = 180;
       ExecStartPre = "${waitForStreams}";
       ExecStart = "${wall}";
