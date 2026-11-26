@@ -30,13 +30,19 @@ let
   ) cams;
 
   # Each camera is scaled to a quarter of the panel and pinned to a corner.
-  # fps=5 on every input matters: xstack expects its inputs on a common clock,
+  # A common fps on every input matters: xstack expects its inputs on one clock,
   # and four live cameras free-running is how you get a wall that stutters.
   #
   # The 640x480 is a squashed 16:9 picture rather than a true 4:3 one, so
   # stretching back to 960x540 is correct and setsar stops players second
   # guessing it.
-  tile = i: "[${toString i}:v]fps=5,scale=960:540,setsar=1[t${toString i}]";
+  # Must match what the cameras actually send. Set it below what they send and
+  # the surplus frames are thrown away here, so raising it on the cameras
+  # alone changes nothing on the panel.
+  fps = 15;
+
+  tile =
+    i: "[${toString i}:v]fps=${toString fps},scale=960:540,setsar=1[t${toString i}]";
   filter =
     pkgs.lib.concatStringsSep ";" (map tile [ 0 1 2 3 ])
     + ";[t0][t1][t2][t3]xstack=inputs=4:layout=0_0|960_0|0_540|960_540[out]";
@@ -73,7 +79,7 @@ let
     ${pkgs.ffmpeg}/bin/ffmpeg -hide_banner -loglevel warning -nostdin \
       ${inputs} \
       -filter_complex "${filter}" \
-      -map "[out]" -an -c:v rawvideo -pix_fmt yuv420p -r 5 -f nut - \
+      -map "[out]" -an -c:v rawvideo -pix_fmt yuv420p -r ${toString fps} -f nut - \
     | ${pkgs.mpv}/bin/mpv \
         --vo=gpu --gpu-context=drm \
         --hwdec=no --vd-lavc-threads=4 \
