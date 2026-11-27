@@ -47,11 +47,11 @@
   networking.networkmanager.enable = true;
 
   # Native rather than the container the x86 hosts run, since Docker is off
-  # here. Authenticate once with `sudo tailscale up --accept-routes`; the state
-  # in /var/lib/tailscale survives rebuilds.
+  # here. Authenticate once with `sudo tailscale up`; the state in
+  # /var/lib/tailscale survives rebuilds.
   services.tailscale = {
     enable = true;
-    useRoutingFeatures = "client";
+    useRoutingFeatures = "none";
   };
   networking.firewall.trustedInterfaces = [ "tailscale0" ];
 

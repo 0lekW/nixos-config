@@ -43,9 +43,8 @@
       extraOptions = [ "--network=mhrlab" ];
     };
 
-    # Joins Olek's tailnet and advertises this LAN, so every IP:port link
-    # (and the cameras) works remotely once the route is approved in the
-    # Tailscale admin console.
+    # Joins the tailnet as a plain node. No subnet route: the only thing that
+    # needs reaching from outside is this box, at its tailnet address.
     tailscale = {
       image = "tailscale/tailscale@sha256:f15d5d3f4a68773a853180b72496f70ba614b64de0878c43fe3da39fe0afba47";
       volumes = [
@@ -57,7 +56,6 @@
         TS_HOSTNAME = "mhrlab";
         TS_USERSPACE = "false";
         TS_ACCEPT_DNS = "false";
-        TS_ROUTES = "192.168.0.0/24";
       };
       # TS_AUTHKEY
       environmentFiles = [ config.sops.secrets.tailscale_env.path ];
@@ -73,7 +71,8 @@
   sops.secrets.pihole_env = { };
   sops.secrets.tailscale_env = { };
 
-  # Required so the tailscale container can act as a subnet router.
+  # Docker bridge networks need forwarding on. The subnet router that
+  # originally required these is gone.
   boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
   boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = 1;
 
