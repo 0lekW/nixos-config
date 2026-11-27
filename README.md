@@ -5,7 +5,7 @@ My personal NixOS flake-based system configurations.
 ## Machines
 
 ### homelab
-**Hardware:** RYZEN 5500, 16GB DDR4 RAM, GTX 1060, 1TB NVMe SSD, 4TB HDD (Seagate ST4000VX007, ext4, mounted at `/srv/torrents`).
+**Hardware:** RYZEN 5500, 16GB DDR4 RAM, GTX 1060, 1TB NVMe SSD, 4TB HDD.
 
 **Purpose:** Dashboard and main services.
 
@@ -56,7 +56,7 @@ My personal NixOS flake-based system configurations.
 - [ ] 
 
 ### mhrLab
-**Hardware:** Intel i5-2400 (Sandy Bridge iGPU), 16GB DDR3 RAM, 1TB SATA SSD, 2x 4TB HDD (Seagate ST4000VX007, striped ZFS pool `tank`, ~7TB).
+**Hardware:** Intel i5-2400 (Sandy Bridge iGPU), 16GB DDR3 RAM, 1TB SATA SSD, 2x 4TB HDD (striped ZFS pool `tank`, ~7TB).
 
 **Purpose:** Home server at seperate location, at `192.168.0.200`. Mostly used as a media server and for security camera footage.
 
