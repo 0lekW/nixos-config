@@ -6,6 +6,7 @@ My personal NixOS flake-based system configurations.
 
 ### homelab
 **Hardware:** RYZEN 5500, 16GB DDR4 RAM, GTX 1060, 1TB NVMe SSD, 4TB HDD (Seagate ST4000VX007, ext4, mounted at `/srv/torrents`).
+
 **Purpose:** Dashboard and main services.
 
 **Network** (`network.nix`)
@@ -22,7 +23,7 @@ My personal NixOS flake-based system configurations.
 
 **Media** (`media.nix`)
 - **qBittorrent** — Torrents at `http://torrent.olek.co.nz` or `http://<homelab-ip>:8081`
-- **Jellyfin** — Media server at `http://jellyfin.olek.co.nz`, GPU transcoding
+- **Jellyfin** — Media server at `http://jellyfin.olek.co.nz` or `http://<homelab-ip>:8096`
 
 **AI** (`ai.nix`)
 - **Open WebUI** — Web UI for LLMs at `https://ai.olek.co.nz` or `http://<homelab-ip>:3001`, talks to Ollama on the zfs host
@@ -42,9 +43,10 @@ My personal NixOS flake-based system configurations.
 
 ### homelab_zfs
 **Hardware:** Intel(R) Xeon(R) E E-2414, 32GB DDR5 RAM, 4x460GB SSD.
+
 **Purpose:** NAS file storage. RAIDZ1 pool across three SSDs, mounted at `/tank`.
 
-- **Samba** — SMB share of `/tank/shared`, LAN only
+- **Samba** — SMB share of `/tank/shared`
 - **FileBrowser** — Web file browser at `nfs.olek.co.nz` or `http://192.168.1.201:8080`
 - **Immich** — Photo manager and backups at `photos.olek.co.nz` or `http://192.168.1.201:2283`
 - **Ollama** — CPU inference host at `http://192.168.1.201:11434`, serves the homelab's Open WebUI and Lupin
@@ -54,20 +56,22 @@ My personal NixOS flake-based system configurations.
 - [ ] 
 
 ### mhrLab
-**Hardware:** Intel i5-2400 (Sandy Bridge iGPU), 16GB DDR3 RAM, 1TB SATA SSD, 2x 4TB HDD (Seagate ST4000VX007, striped ZFS pool `tank`, ~7TB, no redundancy).
+**Hardware:** Intel i5-2400 (Sandy Bridge iGPU), 16GB DDR3 RAM, 1TB SATA SSD, 2x 4TB HDD (Seagate ST4000VX007, striped ZFS pool `tank`, ~7TB).
+
 **Purpose:** Home server at seperate location, at `192.168.0.200`. Mostly used as a media server and for security camera footage.
 
-- **Pi-hole** — DNS ad blocker for the house at `https://pihole.mhr.olek.co.nz/admin`
+- **Pi-hole** — DNS ad blocker for the house at `https://pihole.mhr.olek.co.nz/admin` or `http://192.168.0.200:8082/admin`
 - **Tailscale** — Joins existing tailnet as `mhrlab`, advertises `192.168.0.0/24`
-- **Nginx Proxy Manager** — Reverse proxy for `*.mhr.olek.co.nz`, admin UI at `https://proxy.mhr.olek.co.nz`
-- **Glance** — Dashboard at `https://home.mhr.olek.co.nz`
-- **Grafana / Prometheus / node-exporter** — Host metrics at `https://graphs.mhr.olek.co.nz` and `https://prometheus.mhr.olek.co.nz`
-- **Dozzle** — Container logs at `https://dozzle.mhr.olek.co.nz`
-- **Immich** — Photos at `https://photos.mhr.olek.co.nz`, library on `tank/photos`
-- **Frigate** — Cameras at `https://cameras.mhr.olek.co.nz`, recordings on `tank/frigate`. 
-- **qBittorrent** — Torrents at `https://torrent.mhr.olek.co.nz`, downloads to `tank/media/downloads`
-- **Jellyfin** — Media server at `https://jellyfin.mhr.olek.co.nz`, library on `tank/media`
-- **Samba** — `shared` and `media` shares, LAN only
+- **Nginx Proxy Manager** — Reverse proxy for `*.mhr.olek.co.nz`, admin UI at `https://proxy.mhr.olek.co.nz` or `http://192.168.0.200:81`
+- **Glance** — Dashboard at `https://home.mhr.olek.co.nz` or `http://192.168.0.200:8080`
+- **Grafana** — Dashboards at `https://graphs.mhr.olek.co.nz` or `http://192.168.0.200:3000`
+- **Prometheus** — Metrics store at `https://prometheus.mhr.olek.co.nz` or `http://192.168.0.200:9090`
+- **Dozzle** — Container logs at `https://dozzle.mhr.olek.co.nz` or `http://192.168.0.200:8087`
+- **Immich** — Photos at `https://photos.mhr.olek.co.nz` or `http://192.168.0.200:2283`
+- **Frigate** — Cameras at `https://cameras.mhr.olek.co.nz` or `http://192.168.0.200:8971`
+- **qBittorrent** — Torrents at `https://torrent.mhr.olek.co.nz` or `http://192.168.0.200:8081`
+- **Jellyfin** — Media server at `https://jellyfin.mhr.olek.co.nz` or `http://192.168.0.200:8096`
+- **Samba** — `shared` and `media` shares
 
 **To-do (mhrLab):**
 - [ ] 

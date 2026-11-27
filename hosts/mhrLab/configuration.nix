@@ -68,6 +68,7 @@
     smartmontools
     libva-utils
     kitty.terminfo
+    claude-code
   ];
 
   # Each service module declares the secrets it needs.
