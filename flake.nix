@@ -96,7 +96,7 @@
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
             home-manager.backupFileExtension = "hm-bak";
-            home-manager.users.alex = import ./home/alex/home.nix;
+            home-manager.users.alex = import ./hosts/desktop/home/alex/home.nix;
           }
           ./hosts/desktop/configuration.nix
         ];

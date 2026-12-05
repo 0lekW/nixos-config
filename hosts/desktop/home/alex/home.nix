@@ -1,7 +1,8 @@
 { config, pkgs, ... }:
 
 let
-  dotfiles = "/home/alex/Documents/Git/nixos-config/home/alex/dotfiles";
+  repo = "/home/alex/Documents/Git/nixos-config";
+  dotfiles = "${repo}/hosts/desktop/home/alex/dotfiles";
   link = path: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${path}";
 in
 {
@@ -17,7 +18,7 @@ in
     shellAliases = {
       ls = "ls --color=auto";
       grep = "grep --color=auto";
-      nixconf = "nvim ${dotfiles}/../../hosts/desktop/configuration.nix";
+      nixconf = "nvim ${repo}/hosts/desktop/configuration.nix";
       hyprconf = "nvim ~/.config/hypr/hyprland.lua";
       waves = "~/Documents/Git/xmbWavpp/waves";
       manga = "~/Documents/Git/yomucli/build/yomucli ~/Documents/Manga";
