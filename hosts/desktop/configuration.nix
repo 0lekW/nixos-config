@@ -1,5 +1,20 @@
 { config, lib, pkgs, ... }:
 
+let
+  voidSddm = pkgs.stdenv.mkDerivation {
+    name = "void-sddm";
+    src = pkgs.fetchFromGitHub {
+      owner = "talyamm";
+      repo = "VoidSDDM";
+      rev = "main";
+      sha256 = "sha256-Kt/ZoxLP6sJl3SvfPBhliI+D+d7OYKnd/kDgMzIXPxU=";
+    };
+    installPhase = ''
+      mkdir -p $out/share/sddm/themes/voidsddm
+      cp -r * $out/share/sddm/themes/voidsddm/
+    '';
+  };
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -58,19 +73,7 @@
       pkgs.kdePackages.qt6ct
       pkgs.kdePackages.qtdeclarative
       pkgs.kdePackages.qtsvg
-      (pkgs.stdenv.mkDerivation {
-        name = "void-sddm";
-        src = pkgs.fetchFromGitHub {
-          owner = "talyamm";
-          repo = "VoidSDDM";
-          rev = "main";
-          sha256 = "sha256-Kt/ZoxLP6sJl3SvfPBhliI+D+d7OYKnd/kDgMzIXPxU=";
-        };
-        installPhase = ''
-          mkdir -p $out/share/sddm/themes/voidsddm
-          cp -r * $out/share/sddm/themes/voidsddm/
-        '';
-      })
+      voidSddm
     ];
   };
 
@@ -218,6 +221,9 @@
     # GTK themes
     adwaita-icon-theme
     gnome-themes-extra
+
+    # SDDM login theme (must be here so it lands in the system themes dir)
+    voidSddm
   ];
 
   # Fonts

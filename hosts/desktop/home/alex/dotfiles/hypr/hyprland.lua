@@ -46,7 +46,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     hl.exec_cmd("waybar & hyprpaper & firefox")
     hl.exec_cmd("/home/alex/.config/hypr/webwall/run.sh")  -- live web wallpaper on DP-2
-    hl.exec_cmd("/home/alex/Documents/.ui-profiles/switch-ui.sh --apply-current")
+    hl.exec_cmd("waypaper --restore")
     hl.dispatch(hl.dsp.focus({ workspace = 1 }))
 end)
 
@@ -186,7 +186,6 @@ hl.bind(mainMod .. " + P",      hl.dsp.exec_cmd("uwsm stop"))  -- was `exit` (hl
 hl.bind(mainMod .. " + L",      hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd(browser))
-hl.bind(mainMod .. " + T",      hl.dsp.exec_cmd("/home/alex/Documents/.ui-profiles/switch-ui.sh"))
 
 -- Screenshots
 hl.bind(mainMod .. " + Print",      hl.dsp.exec_cmd("grim ~/Pictures/Screenshots/screenshot_$(date +%s).png"))

@@ -16,8 +16,9 @@ if [ "$#" -eq 0 ]; then
 fi
 
 # Resolve libgtk4-layer-shell.so from the current nixpkgs (survives updates).
-STORE="$(nix-instantiate --eval -E '(import <nixpkgs> {}).gtk4-layer-shell.outPath' | tr -d '"')"
-LS_LIB="$(find "$STORE" -name 'libgtk4-layer-shell.so' -print -quit)"
+# nix-build realises the path; a bare eval only computes it and leaves it unbuilt.
+STORE="$(nix-build '<nixpkgs>' -A gtk4-layer-shell --no-out-link)"
+LS_LIB="$(find $STORE -name 'libgtk4-layer-shell.so*' -print -quit)"
 
 exec nix-shell "$HERE/shell.nix" --run \
   "LD_PRELOAD='$LS_LIB' exec python '$HERE/webwall.py' $(printf '%q ' "$@")"
