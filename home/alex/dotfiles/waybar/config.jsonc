@@ -1,0 +1,74 @@
+{
+    "layer": "top",
+     "position": "bottom",
+     "height": 32,
+     "spacing": 8,
+     "margin-left": 16,
+     "margin-right": 16,
+     "margin-bottom": 8,
+     
+     "modules-left": ["custom/media"],
+     "modules-center": ["pulseaudio", "cpu", "temperature"],
+     "modules-right": ["hyprland/workspaces", "clock#time", "clock#date"],
+     
+     "custom/media": {
+        "escape": true,
+        "exec": "waybar-mpris --autofocus --play '\uf04b' --pause '\uf04c'",
+        "format": "{}",
+        "max-length": 40,
+        "on-click": "playerctl play-pause",
+        "on-scroll-down": "playerctl next",
+        "on-scroll-up": "playerctl previous",
+        "return-type": "json"
+        },
+     
+     "hyprland/workspaces": {
+        "disable-scroll": true,
+        "all-outputs": true,
+        "persistent-workspaces": {
+            "1": [], "2": [], "3": [], "4": [], "5": [], "6": [], "7": []
+        }
+     },
+     
+     "pulseaudio": {
+        "format": "{volume}% {icon}",
+        "format-icons": {
+          "default": ["", "", ""]
+        },
+        "on-click": "~/.config/scripts/new_audio_select.sh"
+      },
+
+      "cpu": {
+        "format": "{usage}% ",
+        "tooltip": false
+      },
+
+      "temperature": {
+        "format": "{temperatureC}°C {icon}",
+        "critical-threshold": 80,
+        "format-icons": ["", "", ""]
+      },
+
+      "clock#time": {
+        "format": "{:%H:%M}",
+        "tooltip": false
+      },
+
+      "clock#date": {
+        "format": "{:%a %d %b}",
+        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
+        "calendar": {
+          "mode": "month",
+          "weeks-pos": "right",
+          "on-scroll": 1,
+          "format": {
+            "today": "<span color='#ff6699'><b><u>{}</u></b></span>"
+          }
+        },
+        "actions": {
+          "on-click-right": "mode",
+          "on-scroll-up": "shift_up",
+          "on-scroll-down": "shift_down"
+        }
+      }
+}

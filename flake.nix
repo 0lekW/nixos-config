@@ -5,12 +5,18 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.05";
     # mhrLab was installed from a 26.05 ISO; keep it there rather than downgrade.
     nixpkgs-mhrlab.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-desktop.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
 
     # Not set to follow nixpkgs: sops-nix tracks unstable and its helper
     # needs a newer Go than nixos-25.05 ships.
     sops-nix.url = "github:Mic92/sops-nix";
+
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs-desktop";
+    };
   };
 
   outputs =
@@ -18,9 +24,11 @@
       self,
       nixpkgs,
       nixpkgs-mhrlab,
+      nixpkgs-desktop,
       nixpkgs-unstable,
       flake-utils,
       sops-nix,
+      home-manager,
       ...
     }:
     let
@@ -77,6 +85,20 @@
           sops-nix.nixosModules.sops
           { sops.package = sops-nix.packages.${system}.sops-install-secrets; }
           ./hosts/mhrLab/configuration.nix
+        ];
+      };
+
+      nixosConfigurations.desktop = nixpkgs-desktop.lib.nixosSystem {
+        inherit system;
+        modules = [
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.backupFileExtension = "hm-bak";
+            home-manager.users.alex = import ./home/alex/home.nix;
+          }
+          ./hosts/desktop/configuration.nix
         ];
       };
     };

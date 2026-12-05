@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>webwall diag</title>
+<style>
+  html,body{margin:0;height:100%;background:#111;color:#0f0;
+    font:28px/1.5 monospace;padding:40px;box-sizing:border-box}
+  b{color:#fff}
+</style></head>
+<body>
+<div id="out">starting…</div>
+<script>
+const out = document.getElementById('out');
+const cvs = document.createElement('canvas');
+const gl = cvs.getContext('webgl') || cvs.getContext('experimental-webgl');
+let glRenderer = 'NO WEBGL', glVendor = '';
+if (gl) {
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  glRenderer = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  glVendor   = ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL)   : gl.getParameter(gl.VENDOR);
+}
+let frames = 0, fps = 0, last = performance.now();
+function loop(now){
+  frames++;
+  if (now - last >= 500){ fps = Math.round(frames*1000/(now-last)); frames=0; last=now;
+    out.innerHTML =
+      `<b>FPS:</b> ${fps}<br>`+
+      `<b>devicePixelRatio:</b> ${devicePixelRatio}<br>`+
+      `<b>CSS size:</b> ${innerWidth} x ${innerHeight}<br>`+
+      `<b>backing buffer:</b> ${Math.round(innerWidth*devicePixelRatio)} x ${Math.round(innerHeight*devicePixelRatio)}<br>`+
+      `<b>GL vendor:</b> ${glVendor}<br>`+
+      `<b>GL renderer:</b> ${glRenderer}`;
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
