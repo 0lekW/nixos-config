@@ -76,6 +76,11 @@ My personal NixOS flake-based system configurations.
 **To-do (mhrLab):**
 - [ ] 
 
+### Desktop Machine
+**Hardware:** AMD 5600X, 64GB DDR4 RAM, 1TB SSD (Some other drives shared between OS..), RTX 3070.
+
+**Purpose:** Home desktop Linux machine. General purpose.
+
 ---
 
 ## Repository layout
