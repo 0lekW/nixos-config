@@ -53,6 +53,18 @@ in
       extraOptions = [ "--network=mhrlab" ];
     };
 
+    # Headless browser proxy for Prowlarr to clear Cloudflare challenges on
+    # indexers (internal to the mhrlab Docker network on :8191).
+    flaresolverr = {
+      image = "ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767";
+      environment = {
+        TZ = "Pacific/Auckland";
+        LOG_LEVEL = "info";
+      };
+      autoStart = true;
+      extraOptions = [ "--network=mhrlab" ];
+    };
+
     radarr = {
       image = "lscr.io/linuxserver/radarr:7.0.3.10918-ls330@sha256:aadd795db4c32fd8a94afce373491d37e8030a1c876b845b5eb37f18e79b9bda";
       environment = arrEnv;

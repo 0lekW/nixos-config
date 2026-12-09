@@ -71,6 +71,7 @@ My personal NixOS flake-based system configurations.
 - **Frigate** — Cameras at `https://cameras.mhr.olek.co.nz` or `http://192.168.0.200:8971`
 - **qBittorrent** — Torrents at `https://torrent.mhr.olek.co.nz` or `http://192.168.0.200:8081`
 - **Prowlarr** — Indexer manager at `https://prowlarr.mhr.olek.co.nz` or `http://192.168.0.200:9696`
+- **FlareSolverr** — Cloudflare proxy for Prowlarr (internal on `mhrlab:8191`)
 - **Radarr** — Movie manager at `https://radarr.mhr.olek.co.nz` or `http://192.168.0.200:7878`
 - **Sonarr** — TV show manager at `https://sonarr.mhr.olek.co.nz` or `http://192.168.0.200:8989`
 - **Seerr** — Media requests at `https://requests.mhr.olek.co.nz` or `http://192.168.0.200:5055`
