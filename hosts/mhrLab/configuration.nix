@@ -11,6 +11,7 @@
     ./photos.nix
     ./cameras.nix
     ./dashboard.nix
+    ./files.nix
   ];
 
   networking.hostName = "mhrLab";

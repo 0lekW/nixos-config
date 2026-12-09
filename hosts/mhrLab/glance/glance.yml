@@ -24,6 +24,10 @@ pages:
                 url: https://torrent.mhr.olek.co.nz
                 check-url: http://qbittorrent:8081
                 icon: si:qbittorrent
+              - title: Files
+                url: https://files.mhr.olek.co.nz
+                check-url: http://filebrowser:80
+                icon: mdi:folder-open
 
           - type: monitor
             cache: 1m

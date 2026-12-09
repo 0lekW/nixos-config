@@ -71,6 +71,7 @@ My personal NixOS flake-based system configurations.
 - **Frigate** — Cameras at `https://cameras.mhr.olek.co.nz` or `http://192.168.0.200:8971`
 - **qBittorrent** — Torrents at `https://torrent.mhr.olek.co.nz` or `http://192.168.0.200:8081`
 - **Jellyfin** — Media server at `https://jellyfin.mhr.olek.co.nz` or `http://192.168.0.200:8096`
+- **FileBrowser** — Web file browser for `tank` at `https://files.mhr.olek.co.nz` or `http://192.168.0.200:8083`
 - **Samba** — `shared` and `media` shares
 
 **To-do (mhrLab):**
