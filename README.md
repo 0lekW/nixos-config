@@ -71,11 +71,22 @@ My personal NixOS flake-based system configurations.
 - **Immich** — Photos at `https://photos.mhr.olek.co.nz` or `http://192.168.0.200:2283`
 - **Frigate** — Cameras at `https://cameras.mhr.olek.co.nz` or `http://192.168.0.200:8971`
 - **qBittorrent** — Torrents at `https://torrent.mhr.olek.co.nz` or `http://192.168.0.200:8081`
+- **Prowlarr** — Indexer manager at `https://prowlarr.mhr.olek.co.nz` or `http://192.168.0.200:9696`
+- **FlareSolverr** — Cloudflare proxy for Prowlarr (internal on `mhrlab:8191`)
+- **Radarr** — Movie manager at `https://radarr.mhr.olek.co.nz` or `http://192.168.0.200:7878`
+- **Sonarr** — TV show manager at `https://sonarr.mhr.olek.co.nz` or `http://192.168.0.200:8989`
+- **Seerr** — Media requests at `https://requests.mhr.olek.co.nz` or `http://192.168.0.200:5055`
 - **Jellyfin** — Media server at `https://jellyfin.mhr.olek.co.nz` or `http://192.168.0.200:8096`
+- **FileBrowser** — Web file browser for `tank` at `https://files.mhr.olek.co.nz` or `http://192.168.0.200:8083`
 - **Samba** — `shared` and `media` shares
 
 **To-do (mhrLab):**
 - [ ] 
+
+### Desktop Machine
+**Hardware:** AMD 5600X, 64GB DDR4 RAM, 1TB SSD (Some other drives shared between OS..), RTX 3070.
+
+**Purpose:** Home desktop Linux machine. General purpose.
 
 ---
 

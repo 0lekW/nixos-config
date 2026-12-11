@@ -11,6 +11,10 @@ pages:
                 url: https://jellyfin.mhr.olek.co.nz
                 check-url: http://jellyfin:8096
                 icon: si:jellyfin
+              - title: Get Movies & TV
+                url: https://requests.mhr.olek.co.nz
+                check-url: http://seerr:5055/api/v1/status
+                icon: mdi:movie-search
               - title: Photos
                 url: https://photos.mhr.olek.co.nz
                 check-url: http://immich-server:2283
@@ -20,15 +24,31 @@ pages:
                 check-url: https://frigate:8971
                 allow-insecure: true
                 icon: si:frigate
-              - title: Downloads
-                url: https://torrent.mhr.olek.co.nz
-                check-url: http://qbittorrent:8081
-                icon: si:qbittorrent
+              - title: Files
+                url: https://files.mhr.olek.co.nz
+                check-url: http://filebrowser:80
+                icon: mdi:folder-open
 
           - type: monitor
             cache: 1m
             title: Admin
             sites:
+              - title: Movies (Radarr)
+                url: https://radarr.mhr.olek.co.nz
+                check-url: http://radarr:7878
+                icon: si:radarr
+              - title: TV Shows (Sonarr)
+                url: https://sonarr.mhr.olek.co.nz
+                check-url: http://sonarr:8989
+                icon: si:sonarr
+              - title: Indexers (Prowlarr)
+                url: https://prowlarr.mhr.olek.co.nz
+                check-url: http://prowlarr:9696
+                icon: mdi:magnify
+              - title: Downloads
+                url: https://torrent.mhr.olek.co.nz
+                check-url: http://qbittorrent:8081
+                icon: si:qbittorrent
               - title: Ad Blocker
                 url: https://pihole.mhr.olek.co.nz/admin
                 check-url: http://pihole:8082/admin

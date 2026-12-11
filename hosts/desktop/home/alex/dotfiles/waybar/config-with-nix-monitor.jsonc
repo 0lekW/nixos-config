@@ -1,0 +1,98 @@
+{
+    "layer": "top",
+    "position": "bottom",
+    "height": 32,
+    "spacing": 8,
+    "margin-left": 16,
+    "margin-right": 16,
+    "margin-bottom": 8,
+    "modules-left": [
+        "custom/media"
+    ],
+    "modules-center": [
+        "pulseaudio",
+        "cpu",
+        "temperature"
+    ],
+    "modules-right": [
+        "hyprland/workspaces",
+        "custom/nix-monitor",
+        "clock#time",
+        "clock#date"
+    ],
+    "custom/media": {
+        "escape": true,
+        "exec": "waybar-mpris --autofocus --play '\uf04b' --pause '\uf04c'",
+        "format": "{}",
+        "max-length": 40,
+        "on-click": "playerctl play-pause",
+        "on-scroll-down": "playerctl next",
+        "on-scroll-up": "playerctl previous",
+        "return-type": "json"
+    },
+    "hyprland/workspaces": {
+        "disable-scroll": true,
+        "all-outputs": true,
+        "persistent-workspaces": {
+            "1": [],
+            "2": [],
+            "3": [],
+            "4": [],
+            "5": [],
+            "6": [],
+            "7": []
+        }
+    },
+    "pulseaudio": {
+        "format": "{volume}% {icon}",
+        "format-icons": {
+            "default": [
+                "\uf026",
+                "\uf027",
+                "\uf028"
+            ]
+        },
+        "on-click": "~/.config/scripts/new_audio_select.sh"
+    },
+    "cpu": {
+        "format": "{usage}% \uf2db",
+        "tooltip": false
+    },
+    "temperature": {
+        "format": "{temperatureC}\u00b0C {icon}",
+        "critical-threshold": 80,
+        "format-icons": [
+            "\uf76b",
+            "\uf2c9",
+            "\uf769"
+        ]
+    },
+    "clock#time": {
+        "format": "{:%H:%M}",
+        "tooltip": false
+    },
+    "clock#date": {
+        "format": "{:%a %d %b}",
+        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
+        "calendar": {
+            "mode": "month",
+            "weeks-pos": "right",
+            "on-scroll": 1,
+            "format": {
+                "today": "<span color='#ff6699'><b><u>{}</u></b></span>"
+            }
+        },
+        "actions": {
+            "on-click-right": "mode",
+            "on-scroll-up": "shift_up",
+            "on-scroll-down": "shift_down"
+        }
+    },
+    "custom/nix-monitor": {
+        "exec": "/home/alex/Documents/Git/nix-monitor/nix-status.sh",
+        "interval": 300,
+        "format": "{}",
+        "tooltip": true,
+        "on-click": "/home/alex/Documents/Git/nix-monitor/nix-menu.sh"
+    }
+}

@@ -1,0 +1,27 @@
+http:
+  port: 80
+  baseURL: "/"
+  externalUrl: "https://files.mhr.olek.co.nz"
+  trustProxyHeaders: true
+  trustedProxies:
+    - "172.16.0.0/12"
+
+server:
+  logging:
+    - levels: "info|error|warning"
+      apiFilter: "disabled"
+  cacheDir: "/home/filebrowser/data/cache"
+  cacheDirCleanup: true
+  cacheDirMaxSizeMB: 2048
+  sources:
+    - path: "/tank"
+      name: "Tank"
+      config:
+        defaultEnabled: true
+
+auth:
+  methods:
+    password:
+      enabled: true
+      minLength: 8
+      signup: false

@@ -1,0 +1,23 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Custom dark Playstation 3 Theme.",
+	"file" : "index.html",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.1411764705882353 0.1411764705882353 0.1411764705882353"
+			}
+		}
+	},
+	"preview" : "preview.jpg",
+	"tags" : [ "Abstract" ],
+	"title" : "Playstation 3 Theme",
+	"type" : "web",
+	"version" : 0
+}
