@@ -37,6 +37,7 @@ My personal NixOS flake-based system configurations.
 - **[oleks-closet](https://github.com/0lekW/oleks-closet)** — Wardrobe viewer and outfit designer at `https://closet.olek.co.nz` or `http://<homelab-ip>:8762`
 - **Vikunja** — Task manager at `https://tasks.olek.co.nz` or `http://<homelab-ip>:8763`
 - **[Wealthfolio](https://wealthfolio.app)** — Personal finance and investment tracker at `https://wealth.olek.co.nz` or `http://<homelab-ip>:8764`
+- **[openGym](https://github.com/DuarteSantos8/openGym)** — Workout and body-weight tracker at `https://gym.olek.co.nz` or `http://<homelab-ip>:8765`
 
 **To-do (homelab):**
 - [x] Add HDDs to machine

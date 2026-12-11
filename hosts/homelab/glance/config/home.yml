@@ -40,6 +40,10 @@
               url: https://wealth.olek.co.nz
               check-url: http://wealthfolio:8088
               icon: mdi:chart-line
+            - title: openGym
+              url: https://gym.olek.co.nz
+              check-url: http://opengym:80
+              icon: mdi:dumbbell
             - title: Open WebUI
               url: https://ai.olek.co.nz
               check-url: http://open-webui:8080

@@ -102,6 +102,42 @@
       extraOptions = [ "--network=homelab" ];
     };
 
+    opengym-api = {
+      image = "ghcr.io/duartesantos8/opengym-api@sha256:1913df42d97a3187a02281359b4b8b4835c844ea0f6665cb17cca07e74ec7f00";
+      volumes = [
+        "/var/lib/opengym/data:/data"
+        "/var/lib/opengym/coach-auth:/coach-auth"
+      ];
+      environment = {
+        TZ = "Pacific/Auckland";
+        PORT = "3000";
+        DATA_DIR = "/data";
+        TRUST_PROXY = "1";
+        RP_ID = "gym.olek.co.nz";
+        ORIGIN = "https://gym.olek.co.nz";
+        RP_NAME = "openGym";
+        FIRST_USER_ADMIN = "1";
+        PASSWORD_LOGIN = "1";
+      };
+      autoStart = true;
+      extraOptions = [ "--network=homelab" ];
+    };
+
+    opengym = {
+      image = "ghcr.io/duartesantos8/opengym-web@sha256:0090133859add25df7e53d707176071d10654bac4611ab57924430b76f6b0d53";
+      ports = [ "8765:80" ];
+      dependsOn = [ "opengym-api" ];
+      environment = {
+        TZ = "Pacific/Auckland";
+        NGINX_PORT = "80";
+        BACKEND = "opengym-api";
+        PORT = "3000";
+        RESOLVER = "127.0.0.11";
+      };
+      autoStart = true;
+      extraOptions = [ "--network=homelab" ];
+    };
+
   };
 
   sops.secrets.closet_env = { };
@@ -124,6 +160,9 @@
     "d /var/lib/oleks-closet/uploads 0755 olek docker - -"
     "d /var/lib/vikunja 0755 olek docker - -"
     "d /var/lib/wealthfolio 0755 olek docker - -"
+    "d /var/lib/opengym 0755 olek docker - -"
+    "d /var/lib/opengym/data 0755 olek docker - -"
+    "d /var/lib/opengym/coach-auth 0755 olek docker - -"
   ];
 
   networking.firewall.allowedTCPPorts = [
@@ -134,6 +173,7 @@
     8762 # oleks-closet
     8763 # Vikunja
     8764 # Wealthfolio
+    8765 # openGym
     25565 # Minecraft
   ];
 }
