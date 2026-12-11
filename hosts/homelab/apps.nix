@@ -1,5 +1,5 @@
 # Dashboard, file browser, game server, my own web apps.
-{ config, ... }:
+{ config, pkgs, ... }:
 
 {
   virtualisation.oci-containers.containers = {
@@ -138,15 +138,52 @@
       extraOptions = [ "--network=homelab" ];
     };
 
+    # Built locally from /home/olek/Git/habits (no registry push needed).
+    habits = {
+      image = "habits:latest";
+      pull = "never";
+      ports = [ "8766:8766" ];
+      volumes = [
+        "/var/lib/habits:/data"
+      ];
+      environment = {
+        TZ = "Pacific/Auckland";
+        DATA_DIR = "/data";
+        PORT = "8766";
+        OPENGYM_URL = "http://opengym:80";
+        NOTIFY_INTERVAL_MINUTES = "30";
+        WATER_GOAL_ML = "3200";
+      };
+      # DISCORD_WEBHOOK_URL, OPENGYM_TOKEN
+      environmentFiles = [ config.sops.secrets.habits_env.path ];
+      autoStart = true;
+      extraOptions = [ "--network=homelab" ];
+    };
+
   };
 
   sops.secrets.closet_env = { };
   sops.secrets.vikunja_env = { };
   sops.secrets.wealthfolio_env = { };
+  sops.secrets.habits_env = { };
 
   # FileBrowser serves /srv, so it must not start before the torrent disk is
   # mounted there - a bind mount made before the mount exists shows an empty dir.
   systemd.services.docker-filebrowser.unitConfig.RequiresMountsFor = "/srv/torrents";
+
+  # Build the local habits image on first boot if it is not in Docker yet.
+  systemd.services.build-habits-image = {
+    serviceConfig.Type = "oneshot";
+    after = [ "docker.service" ];
+    requires = [ "docker.service" ];
+    script = ''
+      ${pkgs.docker}/bin/docker image inspect habits:latest >/dev/null 2>&1 || ${pkgs.docker}/bin/docker build -t habits:latest /home/olek/Git/habits
+    '';
+  };
+  systemd.services.docker-habits = {
+    after = [ "build-habits-image.service" ];
+    wants = [ "build-habits-image.service" ];
+  };
 
   systemd.tmpfiles.rules = [
     "d /var/lib/filebrowser 0755 olek docker - -"
@@ -163,6 +200,7 @@
     "d /var/lib/opengym 0755 olek docker - -"
     "d /var/lib/opengym/data 0755 olek docker - -"
     "d /var/lib/opengym/coach-auth 0755 olek docker - -"
+    "d /var/lib/habits 0755 olek docker - -"
   ];
 
   networking.firewall.allowedTCPPorts = [
@@ -174,6 +212,7 @@
     8763 # Vikunja
     8764 # Wealthfolio
     8765 # openGym
+    8766 # Habits
     25565 # Minecraft
   ];
 }

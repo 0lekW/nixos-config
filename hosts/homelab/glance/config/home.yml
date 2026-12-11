@@ -44,6 +44,10 @@
               url: https://gym.olek.co.nz
               check-url: http://opengym:80
               icon: mdi:dumbbell
+            - title: Habits
+              url: https://habits.olek.co.nz
+              check-url: http://habits:8766/api/health
+              icon: mdi:check-circle-outline
             - title: Open WebUI
               url: https://ai.olek.co.nz
               check-url: http://open-webui:8080
@@ -126,6 +130,11 @@
               title: zfs Docker Monitoring
               source: https://graphs.olek.co.nz/d/8ea7d072-ee14-4401-a784-bd606b8e01de/dash4?orgId=1&kiosk=1&theme=dark
               height: 550
+
+        - type: iframe
+          title: Habits
+          source: https://habits.olek.co.nz/?embed=1
+          height: 520
 
     - size: small
       widgets:
