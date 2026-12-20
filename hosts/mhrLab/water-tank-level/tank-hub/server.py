@@ -67,6 +67,7 @@ DEMO_MODE = os.environ.get("TANK_DEMO", "0").lower() in ("1", "true", "yes")
 BASE_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = BASE_DIR / "assets"
 STATIC_DIR = BASE_DIR / "static"
+WIDGET_JS_PATH = Path(os.environ.get("TANK_WIDGET_JS", str(BASE_DIR.parent / "iphone-widget" / "water-tank.js")))
 
 USER_AGENT = "mhrLab-tank-hub/1.0"
 
@@ -517,6 +518,10 @@ class TankHubHandler(BaseHTTPRequestHandler):
 
         if path in ("/", "/widget/glance"):
             self._serve_file(STATIC_DIR / "index.html", cache_control="no-cache")
+            return
+
+        if path == "/iphone/water-tank.js":
+            self._serve_file(WIDGET_JS_PATH, cache_control="no-cache")
             return
 
         if path.startswith("/assets/"):
