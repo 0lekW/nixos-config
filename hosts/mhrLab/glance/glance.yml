@@ -81,7 +81,7 @@ pages:
         widgets:
           - type: iframe
             title: Water Tank
-            source: https://tanks.mhr.olek.co.nz/widget/glance
+            source: https://tank.mhr.olek.co.nz/widget/glance
             height: 190
 
           - type: calendar

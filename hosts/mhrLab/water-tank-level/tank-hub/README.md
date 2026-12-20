@@ -8,7 +8,7 @@ ESP8266 tank sensor (`http://tank-sensor.local`) and any frontend (CrowPanel, Gl
 - Polls the ESP8266 from a single place (`15s` for `/api/level`, `60s` for
   `/api/wifi`) and caches the result in memory.
 - Never exposes `POST /api/settings`
-  Manager (`https://tanks.mhr.olek.co.nz` → `http://192.168.0.200:8085`).
+  Manager (`https://tank.mhr.olek.co.nz` → `http://192.168.0.200:8085`).
 - Polls Open-Meteo every 10 minutes for local Auckland temperature, weather
   state (`fine` / `cloudy` / `rain` / `wind`), 24h rain, and sunrise/sunset
   times (for `day` / `golden` / `night`).
