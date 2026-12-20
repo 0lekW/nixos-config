@@ -62,7 +62,7 @@
 
     "d /var/lib/immich 0750 root root - -"
     "d /var/lib/immich/model-cache 0750 root root - -"
-    "d /var/lib/immich/postgres 0700 root root - -"
+    "d /var/lib/immich/postgres 0700 999 999 - -"
   ];
 
   networking.interfaces.eno8303.ipv4.addresses = [

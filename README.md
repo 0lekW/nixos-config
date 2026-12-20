@@ -31,7 +31,7 @@ My personal NixOS flake-based system configurations.
 
 **Apps** (`apps.nix`)
 - **Glance** — Dashboard at `http://home.olek.co.nz` or `http://<homelab-ip>:8080`
-- **FileBrowser** — Web file browser at `https://files.olek.co.nz` or `http://<homelab-ip>:8090`
+- **FileBrowser Quantum** — Web file browser at `https://files.olek.co.nz` or `http://<homelab-ip>:8090`
 - **Crafty Controller** — Minecraft hosting panel at `https://mc.olek.co.nz` or `http://<homelab-ip>:8000`
 - **[cjsonfmt-ui](https://github.com/0lekW/cjsonfmt-ui)** — Web UI for [cjsonfmt](https://github.com/0lekW/cjsonfmt) at `https://json.olek.co.nz` or `http://<homelab-ip>:8761`
 - **[oleks-closet](https://github.com/0lekW/oleks-closet)** — Wardrobe viewer and outfit designer at `https://closet.olek.co.nz` or `http://<homelab-ip>:8762`
@@ -49,7 +49,7 @@ My personal NixOS flake-based system configurations.
 **Purpose:** NAS file storage. RAIDZ1 pool across three SSDs, mounted at `/tank`.
 
 - **Samba** — SMB share of `/tank/shared`
-- **FileBrowser** — Web file browser at `nfs.olek.co.nz` or `http://192.168.1.201:8080`
+- **FileBrowser Quantum** — Web file browser at `nfs.olek.co.nz` or `http://192.168.1.201:8080`
 - **Immich** — Photo manager and backups at `photos.olek.co.nz` or `http://192.168.1.201:2283`
 - **Ollama** — CPU inference host at `http://192.168.1.201:11434`, serves the homelab's Open WebUI and Lupin
 - **Dozzle agent** — Exposes this host's containers to the homelab's Dozzle
@@ -78,7 +78,7 @@ My personal NixOS flake-based system configurations.
 - **Sonarr** — TV show manager at `https://sonarr.mhr.olek.co.nz` or `http://192.168.0.200:8989`
 - **Seerr** — Media requests at `https://requests.mhr.olek.co.nz` or `http://192.168.0.200:5055`
 - **Jellyfin** — Media server at `https://jellyfin.mhr.olek.co.nz` or `http://192.168.0.200:8096`
-- **FileBrowser** — Web file browser for `tank` at `https://files.mhr.olek.co.nz` or `http://192.168.0.200:8083`
+- **FileBrowser Quantum** — Web file browser for `tank` at `https://files.mhr.olek.co.nz` or `http://192.168.0.200:8083`
 - **Samba** — `shared` and `media` shares
 
 **To-do (mhrLab):**

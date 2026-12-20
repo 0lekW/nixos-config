@@ -1,6 +1,7 @@
 http:
   port: 80
   baseURL: "/"
+  externalUrl: "https://files.olek.co.nz"
   trustProxyHeaders: true
   trustedProxies:
     - "172.16.0.0/12"

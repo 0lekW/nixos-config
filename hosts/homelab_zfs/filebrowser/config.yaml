@@ -1,6 +1,10 @@
 http:
   port: 80
   baseURL: "/"
+  externalUrl: "https://nfs.olek.co.nz"
+  trustProxyHeaders: true
+  trustedProxies:
+    - "192.168.1.200/32"
 
 server:
   logging:
