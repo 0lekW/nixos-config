@@ -77,9 +77,28 @@ function drawWeatherIcon(ctx, kind, isNight, x, y, size, colorHex) {
   ctx.setLineWidth(1.5);
 
   if (kind === "fine" && isNight) {
-    // Crescent moon
+    // True crescent moon (outer arc + inner concave arc meeting at two horns)
     const p = new Path();
-    p.addEllipse(new Rect(x + size * 0.15, y + size * 0.12, size * 0.72, size * 0.72));
+    const x0 = x + size * 0.56;
+    const y0 = y + size * 0.10;
+    const x1 = x + size * 0.86;
+    const y1 = y + size * 0.68;
+    p.move(new Point(x0, y0));
+    // Outer left-bottom curve of crescent
+    p.addCurve(
+      new Point(x1, y1),
+      new Point(x - size * 0.04, y + size * 0.24),
+      new Point(x + size * 0.16, y + size * 1.02)
+    );
+    // Inner concave bite returning to top horn
+    p.addCurve(
+      new Point(x0, y0),
+      new Point(x + size * 0.42, y + size * 0.72),
+      new Point(x + size * 0.34, y + size * 0.32)
+    );
+    p.closeSubpath();
+    ctx.addPath(p);
+    ctx.fillPath();
     ctx.addPath(p);
     ctx.strokePath();
     return;
@@ -104,26 +123,52 @@ function drawWeatherIcon(ctx, kind, isNight, x, y, size, colorHex) {
     }
     return;
   }
-  // Cloud silhouette (used by cloudy, rain, wind)
+  if (kind === "wind") {
+    // 3 clean staggered wind lines
+    for (const [x1, x2, yf] of [[0.08, 0.72, 0.28], [0.08, 0.94, 0.54], [0.22, 0.76, 0.80]]) {
+      const l = new Path();
+      l.move(new Point(x + size * x1, y + size * yf));
+      l.addLine(new Point(x + size * x2, y + size * yf));
+      ctx.addPath(l);
+      ctx.strokePath();
+    }
+    return;
+  }
+
+  // Real cloud silhouette (for cloudy & rain)
+  const cyBase = kind === "rain" ? y + size * 0.66 : y + size * 0.74;
   const cloud = new Path();
-  cloud.addRoundedRect(new Rect(x + 1, y + size * 0.34, size - 2, size * 0.36), size * 0.18, size * 0.18);
+  cloud.move(new Point(x + size * 0.22, cyBase));
+  cloud.addLine(new Point(x + size * 0.78, cyBase));
+  cloud.addCurve(
+    new Point(x + size * 0.74, cyBase - size * 0.30),
+    new Point(x + size * 0.96, cyBase),
+    new Point(x + size * 0.94, cyBase - size * 0.30)
+  );
+  cloud.addCurve(
+    new Point(x + size * 0.34, cyBase - size * 0.34),
+    new Point(x + size * 0.70, cyBase - size * 0.56),
+    new Point(x + size * 0.38, cyBase - size * 0.54)
+  );
+  cloud.addCurve(
+    new Point(x + size * 0.22, cyBase),
+    new Point(x + size * 0.06, cyBase - size * 0.32),
+    new Point(x + size * 0.04, cyBase)
+  );
+  cloud.closeSubpath();
+  ctx.addPath(cloud);
+  ctx.fillPath();
   ctx.addPath(cloud);
   ctx.strokePath();
 
   if (kind === "rain") {
-    for (const dx of [0.28, 0.52, 0.74]) {
+    for (const dx of [0.30, 0.52, 0.74]) {
       const drop = new Path();
-      drop.move(new Point(x + size * dx, y + size * 0.78));
-      drop.addLine(new Point(x + size * dx - 1.5, y + size * 0.96));
+      drop.move(new Point(x + size * dx, cyBase + size * 0.10));
+      drop.addLine(new Point(x + size * dx - 1.5, cyBase + size * 0.28));
       ctx.addPath(drop);
       ctx.strokePath();
     }
-  } else if (kind === "wind") {
-    const gust = new Path();
-    gust.move(new Point(x + 2, y + size * 0.85));
-    gust.addLine(new Point(x + size - 2, y + size * 0.85));
-    ctx.addPath(gust);
-    ctx.strokePath();
   }
 }
 
@@ -230,22 +275,33 @@ async function buildHomeWidget(family, state, isCached) {
     ctx.drawImageInRect(plate, new Rect(0, 0, W, H));
   }
 
-  // Weather top-right
+  // Weather top-right (icon hugs temp cleanly regardless of 1- or 2-digit temp)
   if (weather.ok && weather.temp_c !== null && weather.temp_c !== undefined) {
     const tempStr = `${weather.temp_c}°`;
     const iconSize = isSmall ? 13 : 15;
     const fontSize = isSmall ? 14 : 16;
+    const rightMargin = 12;
+    const estTextW = Math.round(tempStr.length * fontSize * 0.52);
+
     ctx.setFont(dinFont(fontSize));
     ctx.setTextColor(new Color(theme.ink));
     ctx.setTextAlignedRight();
-    ctx.drawTextInRect(tempStr, new Rect(W - 52, 10, 40, 20));
-    drawWeatherIcon(ctx, weather.condition || "fine", theme.dark, W - 46 - iconSize, 11, iconSize, theme.ink);
+    ctx.drawTextInRect(tempStr, new Rect(W - rightMargin - 44, 10, 44, 20));
+    drawWeatherIcon(
+      ctx,
+      weather.condition || "fine",
+      theme.dark,
+      W - rightMargin - estTextW - 5 - iconSize,
+      10,
+      iconSize,
+      theme.ink
+    );
 
     if ((weather.rain_24h_mm || 0) >= 0.5) {
       ctx.setFont(dinFont(isSmall ? 10 : 11));
       ctx.setTextColor(new Color(waterHex));
       ctx.setTextAlignedRight();
-      ctx.drawTextInRect(`${Math.round(weather.rain_24h_mm)} mm`, new Rect(W - 64, 28, 52, 14));
+      ctx.drawTextInRect(`${Math.round(weather.rain_24h_mm)} mm`, new Rect(W - rightMargin - 54, 28, 54, 14));
     }
   }
 
@@ -254,42 +310,56 @@ async function buildHomeWidget(family, state, isCached) {
 
   if (isSmall) {
     // Small 2x2: slim tank on bottom-right, big % + litres bottom-left
-    drawFlatInkTank(ctx, W - 40, H - 86, 28, 74, pct, theme, waterHex);
+    drawFlatInkTank(ctx, W - 38, H - 86, 26, 74, pct, theme, waterHex);
 
-    ctx.setTextAlignedLeft();
-    ctx.setFont(dinFont(32));
-    ctx.setTextColor(new Color(theme.ink));
-    ctx.drawTextInRect(pctStr, new Rect(12, H - 56, 94, 36));
-
-    ctx.setFont(dinFont(12));
-    ctx.setTextColor(new Color(theme.muted));
-    ctx.drawTextInRect(litStr, new Rect(12, H - 24, 94, 16));
-  } else {
-    // Medium 4x2: Flat-Ink tank on bottom-right, big % + litres beside it
-    drawFlatInkTank(ctx, W - 48, H - 104, 36, 92, pct, theme, waterHex);
-
-    ctx.setTextAlignedRight();
     if (!ok || isCached) {
-      const badgeText = !ok ? "CHECK SENSOR" : "OFFLINE";
+      const badge = !ok ? "CHECK" : "OFFLINE";
       ctx.setFillColor(new Color("#b8292f"));
       const pill = new Path();
-      pill.addRoundedRect(new Rect(W - 144, H - 82, 84, 15), 3, 3);
+      pill.addRoundedRect(new Rect(12, H - 74, 48, 14), 3, 3);
       ctx.addPath(pill);
       ctx.fillPath();
       ctx.setFont(dinFont(9));
       ctx.setTextColor(new Color("#ffffff"));
       ctx.setTextAlignedCenter();
-      ctx.drawTextInRect(badgeText, new Rect(W - 144, H - 80, 84, 13));
-      ctx.setTextAlignedRight();
+      ctx.drawTextInRect(badge, new Rect(12, H - 73, 48, 12));
     }
 
+    ctx.setTextAlignedLeft();
+    ctx.setFont(dinFont(30));
+    ctx.setTextColor(new Color(theme.ink));
+    ctx.drawTextInRect(pctStr, new Rect(12, H - 55, 92, 34));
+
+    ctx.setFont(dinFont(12));
+    ctx.setTextColor(new Color(theme.muted));
+    ctx.drawTextInRect(litStr, new Rect(12, H - 24, 92, 16));
+  } else {
+    // Medium 4x2: Flat-Ink tank on bottom-right, big % + litres aligned to W - 58
+    const rightEdge = W - 58;
+    drawFlatInkTank(ctx, W - 48, H - 104, 36, 92, pct, theme, waterHex);
+
+    if (!ok || isCached) {
+      const badgeText = !ok ? "CHECK SENSOR" : "OFFLINE";
+      const pillW = !ok ? 80 : 52;
+      ctx.setFillColor(new Color("#b8292f"));
+      const pill = new Path();
+      pill.addRoundedRect(new Rect(rightEdge - pillW, H - 82, pillW, 15), 3, 3);
+      ctx.addPath(pill);
+      ctx.fillPath();
+      ctx.setFont(dinFont(9));
+      ctx.setTextColor(new Color("#ffffff"));
+      ctx.setTextAlignedCenter();
+      ctx.drawTextInRect(badgeText, new Rect(rightEdge - pillW, H - 80, pillW, 13));
+    }
+
+    ctx.setTextAlignedRight();
     ctx.setFont(dinFont(40));
     ctx.setTextColor(new Color(theme.ink));
-    ctx.drawTextInRect(pctStr, new Rect(W - 180, H - 64, 122, 42));
+    ctx.drawTextInRect(pctStr, new Rect(rightEdge - 124, H - 64, 124, 42));
 
     ctx.setFont(dinFont(13));
     ctx.setTextColor(new Color(theme.muted));
-    ctx.drawTextInRect(litStr, new Rect(W - 180, H - 26, 122, 18));
+    ctx.drawTextInRect(litStr, new Rect(rightEdge - 124, H - 26, 124, 18));
   }
 
   const w = new ListWidget();
@@ -311,6 +381,12 @@ function buildLockScreenWidget(family, state) {
   w.url = BASE_URL;
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 
+  if (family === "accessoryInline") {
+    const t = w.addText(ok ? `Tank ${pct}% · ${fmtLitres(litres)}` : "Tank: Check sensor");
+    t.font = Font.systemFont(13);
+    return w;
+  }
+
   if (family === "accessoryCircular") {
     const ctx = new DrawContext();
     ctx.size = new Size(64, 64);
@@ -325,19 +401,21 @@ function buildLockScreenWidget(family, state) {
     ctx.addPath(bg);
     ctx.strokePath();
 
-    // Progress arc
-    const steps = Math.max(1, Math.round((pct / 100) * 40));
-    ctx.setStrokeColor(new Color("#ffffff", 0.95));
-    ctx.setLineWidth(5);
-    const arc = new Path();
-    for (let i = 0; i <= steps; i++) {
-      const a = -Math.PI / 2 + (i / 40) * Math.PI * 2;
-      const px = 32 + Math.cos(a) * 26;
-      const py = 32 + Math.sin(a) * 26;
-      if (i === 0) arc.move(new Point(px, py)); else arc.addLine(new Point(px, py));
+    // Progress arc (only when healthy and > 0%)
+    if (ok && pct > 0) {
+      const steps = Math.max(1, Math.round((pct / 100) * 40));
+      ctx.setStrokeColor(new Color("#ffffff", 0.95));
+      ctx.setLineWidth(5);
+      const arc = new Path();
+      for (let i = 0; i <= steps; i++) {
+        const a = -Math.PI / 2 + (i / 40) * Math.PI * 2;
+        const px = 32 + Math.cos(a) * 26;
+        const py = 32 + Math.sin(a) * 26;
+        if (i === 0) arc.move(new Point(px, py)); else arc.addLine(new Point(px, py));
+      }
+      ctx.addPath(arc);
+      ctx.strokePath();
     }
-    ctx.addPath(arc);
-    ctx.strokePath();
 
     ctx.setFont(dinFont(16));
     ctx.setTextColor(Color.white());
