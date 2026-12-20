@@ -40,10 +40,7 @@
       "wheel"
       "docker"
     ];
-    openssh.authorizedKeys.keys = [
-      # Olek's MacBook
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC99At+lExwH5lWMdrgM88SjInaUs0PH1WKaB93rK98x"
-    ];
+    openssh.authorizedKeys.keys = import ../../modules/ssh-keys.nix;
   };
 
   # Password SSH as well as keys, so Olek can get in from any machine. SSH is
