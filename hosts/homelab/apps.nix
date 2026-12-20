@@ -4,7 +4,7 @@
 {
   virtualisation.oci-containers.containers = {
     glance = {
-      image = "glanceapp/glance@sha256:6df86a7e8868d1eda21f35205134b1962c422957e42a0c44d4717c8e8f741b1a";
+      image = "glanceapp/glance:v0.8.8@sha256:4d7445bc7971836858ffddee5d7501f1efbabb6e694a45b1dde1a789bb1943bb";
       ports = [ "8080:8080" ];
       volumes = [
         "/home/olek/nixos-config/hosts/homelab/glance/config:/app/config"
@@ -17,15 +17,24 @@
       extraOptions = [ "--network=homelab" ];
     };
 
+    # FileBrowser Quantum. Config lives in ./filebrowser and is copied into
+    # the Nix store, so a rebuild picks up edits.
     filebrowser = {
-      image = "filebrowser/filebrowser@sha256:1d0bcba4bd7d8886cc6f77c791694d69f9c7c78e889c4ed3a5734529daed9fa1";
+      image = "ghcr.io/gtsteffaniak/filebrowser:2.1.0-stable@sha256:17de8d0ac6a6bcfd5ef9aca43d6c0aa2fd031a07d6ee9b8a3b7c6c646efe35bf";
+      environment = {
+        TZ = "Pacific/Auckland";
+      };
       volumes = [
-        "/var/lib/filebrowser:/database" # filebrowser.db + settings
+        "/var/lib/filebrowser:/home/filebrowser/data"
+        "${./filebrowser/config.yaml}:/home/filebrowser/data/config.yaml:ro"
         "/srv:/srv" # browse your files under /srv
       ];
       ports = [ "8090:80" ]; # Web UI at http://192.168.1.200:8090
       autoStart = true;
-      extraOptions = [ "--network=homelab" ];
+      extraOptions = [
+        "--network=homelab"
+        "--user=0:0" # unrestricted read-write over /srv
+      ];
     };
 
     crafty-controller = {

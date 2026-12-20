@@ -6,7 +6,7 @@
     # Immich photo backup. Library on tank/photos, database on the SSD.
     # Same images and layout as the one on homelab_zfs.
     immich-server = {
-      image = "ghcr.io/immich-app/immich-server:v2.7.5@sha256:c15bff75068effb03f4355997d03dc7e0fc58720c2b54ad6f7f10d1bc57efaa5";
+      image = "ghcr.io/immich-app/immich-server:v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0";
       ports = [ "2283:2283" ];
       # DB_PASSWORD
       environmentFiles = [ config.sops.secrets.immich_env.path ];
@@ -29,7 +29,7 @@
     # Face and object search. Slow on the i5-2400, but it only works through
     # the backlog once.
     immich-machine-learning = {
-      image = "ghcr.io/immich-app/immich-machine-learning:v2.7.5@sha256:a2501141440f10516d329fdfba2c68082e19eb9ba6016c061ac80d23beadf7f3";
+      image = "ghcr.io/immich-app/immich-machine-learning:v4.0.0@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87";
       volumes = [ "/var/lib/immich/model-cache:/cache" ];
       autoStart = true;
       extraOptions = [ "--network=mhrlab" ];
@@ -93,7 +93,7 @@
     # Glance home page, linking every service on this box. Config lives in
     # ./glance and is copied into the Nix store, so a rebuild picks up edits.
     glance = {
-      image = "glanceapp/glance@sha256:6df86a7e8868d1eda21f35205134b1962c422957e42a0c44d4717c8e8f741b1a";
+      image = "glanceapp/glance:v0.8.8@sha256:4d7445bc7971836858ffddee5d7501f1efbabb6e694a45b1dde1a789bb1943bb";
       ports = [ "8080:8080" ];
       volumes = [ "${./glance}:/app/config:ro" ];
       environment.TZ = "Pacific/Auckland";

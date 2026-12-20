@@ -118,18 +118,25 @@
         autoStart = true;
       };
 
+      # FileBrowser Quantum. Config lives in ./filebrowser and is copied into
+      # the Nix store, so a rebuild picks up edits.
       filebrowser = {
-        image = "filebrowser/filebrowser@sha256:f63369420687482dfdf252f80ef675f44ca1d1cd3a631261fb424136214fe629";
+        image = "ghcr.io/gtsteffaniak/filebrowser:2.1.0-stable@sha256:17de8d0ac6a6bcfd5ef9aca43d6c0aa2fd031a07d6ee9b8a3b7c6c646efe35bf";
+        environment = {
+          TZ = "Pacific/Auckland";
+        };
         ports = [ "8080:80" ];
         volumes = [
-          "/var/lib/filebrowser:/database"
+          "/var/lib/filebrowser:/home/filebrowser/data"
+          "${./filebrowser/config.yaml}:/home/filebrowser/data/config.yaml:ro"
           "/tank/shared:/srv/shared"
         ];
         autoStart = true;
+        extraOptions = [ "--user=0:0" ]; # unrestricted read-write over the share
       };
 
       immich-server = {
-        image = "ghcr.io/immich-app/immich-server:v2.7.5@sha256:c15bff75068effb03f4355997d03dc7e0fc58720c2b54ad6f7f10d1bc57efaa5";
+        image = "ghcr.io/immich-app/immich-server:v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0";
         ports = [ "2283:2283" ];
         environmentFiles = [ config.sops.secrets.immich_env.path ];
         dependsOn = [
@@ -148,7 +155,7 @@
       };
 
       immich-machine-learning = {
-        image = "ghcr.io/immich-app/immich-machine-learning:v2.7.5@sha256:a2501141440f10516d329fdfba2c68082e19eb9ba6016c061ac80d23beadf7f3";
+        image = "ghcr.io/immich-app/immich-machine-learning:v4.0.0@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87";
         volumes = [ "/var/lib/immich/model-cache:/cache" ];
         autoStart = true;
         extraOptions = [ "--network=immich" ];

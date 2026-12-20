@@ -47,7 +47,7 @@
     # (and the cameras) works remotely once the route is approved in the
     # Tailscale admin console.
     tailscale = {
-      image = "tailscale/tailscale@sha256:f15d5d3f4a68773a853180b72496f70ba614b64de0878c43fe3da39fe0afba47";
+      image = "tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45";
       volumes = [
         "/var/lib/tailscale:/var/lib/tailscale"
         "/dev/net/tun:/dev/net/tun"
