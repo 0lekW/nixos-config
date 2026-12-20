@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Water Tank" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/pohutukawa_hetley_1888.png" />
+  <title>Water Tank</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'DIN Alternate', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: background-color 600ms ease;
+    }
+    body.mode-pwa {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: env(safe-area-inset-top, 16px) 16px env(safe-area-inset-bottom, 16px) 16px;
+    }
+    body.mode-glance {
+      background: transparent !important;
+    }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      transition: background-color 600ms ease;
+    }
+    body.mode-pwa .stage {
+      width: min(100%, 480px);
+      aspect-ratio: 3 / 2;
+      border-radius: 16px;
+      box-shadow: 0 22px 54px -16px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+    }
+    body.mode-glance .stage {
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+    }
+    .layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    canvas.layer {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .tui-art {
+      position: absolute;
+      left: -2%;
+      top: 0;
+      height: 100%;
+      width: auto;
+    }
+    .poh-art {
+      position: absolute;
+      left: 40.8%;
+      top: -7%;
+      height: 49.5%;
+      width: auto;
+      transform: rotate(102deg);
+    }
+    .weather-box {
+      position: absolute;
+      top: 4.5%;
+      right: 3.5%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    .weather-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .weather-temp {
+      font-size: clamp(16px, 4.6vw, 22px);
+      font-weight: 600;
+      line-height: 1;
+    }
+    body.mode-glance .weather-temp {
+      font-size: 16px;
+    }
+    .weather-rain {
+      font-size: clamp(10px, 2.5vw, 12px);
+      font-weight: 600;
+      line-height: 1;
+      margin-top: 4px;
+    }
+    .tank-group {
+      position: absolute;
+      right: 3.5%;
+      bottom: 5%;
+      display: flex;
+      align-items: flex-end;
+      gap: clamp(10px, 3vw, 14px);
+    }
+    .readout {
+      text-align: right;
+      padding-bottom: 4px;
+    }
+    .pct {
+      font-size: clamp(36px, 11.2vw, 54px);
+      font-weight: 600;
+      line-height: 1;
+    }
+    body.mode-glance .pct {
+      font-size: 40px;
+    }
+    .litres {
+      font-size: clamp(12px, 3.3vw, 16px);
+      font-weight: 500;
+      margin-top: 6px;
+    }
+    body.mode-glance .litres {
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .fault-pill {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #b8292f;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .tank-svg {
+      display: block;
+      width: clamp(42px, 13.3vw, 64px);
+      height: auto;
+      flex-shrink: 0;
+    }
+    body.mode-glance .tank-svg {
+      width: 42px;
+    }
+  </style>
+</head>
+<body class="mode-pwa">
+  <div id="stage" class="stage">
+    <div id="wash" class="layer"></div>
+    <canvas id="sky" width="480" height="320" class="layer"></canvas>
+    <div id="art" class="layer"></div>
+    <canvas id="front" width="480" height="320" class="layer"></canvas>
+    <div id="ui" class="layer"></div>
+  </div>
+
+  <script>
+    const isGlance = window.location.pathname.includes('/widget/glance') || new URLSearchParams(window.location.search).get('mode') === 'glance';
+    document.body.className = isGlance ? 'mode-glance' : 'mode-pwa';
+
+    const TIMES = {
+      day: {
+        bg: '#f0e7cf',
+        pageBg: '#15181b',
+        wash: 'none',
+        ink: '#1e2623',
+        inkMuted: '#4c554f',
+        water: '#2a6b7d',
+        waterLow: '#b8322c',
+        dark: false
+      },
+      golden: {
+        bg: '#e8cfa4',
+        pageBg: '#1b1815',
+        wash: 'radial-gradient(circle at 86% 18%, rgba(212,116,56,0.36), transparent 62%)',
+        ink: '#211d18',
+        inkMuted: '#594b3d',
+        water: '#265c6e',
+        waterLow: '#b52e27',
+        dark: false
+      },
+      night: {
+        bg: '#14181c',
+        pageBg: '#0c0f12',
+        wash: 'radial-gradient(circle at 75% 22%, rgba(44,74,94,0.22), transparent 60%)',
+        ink: '#e8e0cf',
+        inkMuted: '#99968b',
+        water: '#377d91',
+        waterLow: '#cf4842',
+        dark: true
+      }
+    };
+
+    const live = {
+      time: 'day',
+      weather: 'fine',
+      temp: null,
+      rainMm: 0,
+      pct: 0,
+      litres: 0,
+      ok: true,
+      online: true
+    };
+
+    // Southern Cross (Crux) + faint field
+    const CRUX = [
+      { x: 356, y: 26, r: 1.55, halo: 7.5, col: '255, 214, 174', phase: 0.2, speed: 0.9 },
+      { x: 344, y: 92, r: 1.85, halo: 9.5, col: '220, 238, 255', phase: 1.4, speed: 0.7 },
+      { x: 325, y: 51, r: 1.65, halo: 8.2, col: '214, 234, 255', phase: 2.3, speed: 0.8 },
+      { x: 376, y: 60, r: 1.15, halo: 5.0, col: '236, 240, 246', phase: 3.1, speed: 1.1 },
+      { x: 363, y: 72, r: 0.8,  halo: 3.0, col: '252, 224, 196', phase: 0.8, speed: 1.3 }
+    ];
+    const FIELD = Array.from({ length: 34 }, (_, i) => {
+      const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+      const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+      return {
+        x: 220 + (s1 - Math.floor(s1)) * 250,
+        y: 8 + (s2 - Math.floor(s2)) * 165,
+        r: 0.45 + (i % 3) * 0.22,
+        baseA: 0.18 + (i % 5) * 0.08,
+        phase: i * 0.7
+      };
+    });
+    const RAIN = Array.from({ length: 24 }, (_, i) => ({
+      x: 210 + Math.random() * 290,
+      y: Math.random() * 320,
+      len: 10 + (i % 3) * 5,
+      speed: 0.75 + (i % 4) * 0.25,
+      alpha: 0.16 + (i % 3) * 0.10
+    }));
+    const STAMENS = Array.from({ length: 12 }, () => ({
+      x: 240 + Math.random() * 140,
+      y: 12 + Math.random() * 125,
+      vx: -(0.24 + Math.random() * 0.34),
+      vy: 0.06 + Math.random() * 0.12,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.016,
+      len: 4.5 + Math.random() * 4.5,
+      wobble: Math.random() * Math.PI * 2,
+      alpha: 0.55 + Math.random() * 0.35
+    }));
+    const WISPS = Array.from({ length: 5 }, (_, i) => ({
+      x: 260 + i * 55,
+      y: 26 + i * 28,
+      len: 52 + (i % 3) * 24,
+      speed: 0.42 + (i % 3) * 0.16,
+      amp: 2.2 + (i % 2) * 1.6,
+      phase: i * 1.4
+    }));
+    const CLOUDS = [
+      { x: 315, y: 46, scale: 1.05, speed: 0.09 },
+      { x: 405, y: 88, scale: 0.78, speed: 0.06 },
+      { x: 255, y: 74, scale: 0.68, speed: 0.05 }
+    ];
+
+    function weatherIcon(kind, color, size) {
+      if (kind === 'fine') {
+        if (live.time === 'night') {
+          return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" fill="${color}" fill-opacity="0.16"/></svg>`;
+        }
+        return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="${color}" fill-opacity="0.18"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
+      }
+      if (kind === 'rain') {
+        return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 15h11a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1.3A3.5 3.5 0 0 0 6.5 15Z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/></svg>`;
+      }
+      if (kind === 'wind') {
+        return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.5 2.5 0 1 1-2.5 2.5M3 18h8"/></svg>`;
+      }
+      return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 17h11a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1.3A3.5 3.5 0 0 0 6.5 17Z"/></svg>`;
+    }
+
+    function render() {
+      const t = TIMES[live.time] || TIMES.day;
+      const pct = live.ok ? Math.max(0, Math.min(100, Math.round(live.pct))) : 0;
+      const isLow = live.ok && pct <= 20;
+      const waterCol = isLow ? t.waterLow : t.water;
+      const frameCol = t.dark ? '#c7bfae' : '#2a312c';
+      const hatchCol = t.dark ? '#e8e0cf' : '#2a312c';
+      const menCol = t.dark ? '#f0e8d8' : '#1e2623';
+
+      if (!isGlance) document.body.style.backgroundColor = t.pageBg;
+      document.getElementById('stage').style.backgroundColor = t.bg;
+      document.getElementById('wash').style.background = t.wash;
+
+      const tuiStyle = t.dark
+        ? 'opacity:0.34; filter:invert(0.88) hue-rotate(180deg) contrast(1.18); -webkit-mask-image:linear-gradient(to right, black 64%, transparent 96%); mask-image:linear-gradient(to right, black 64%, transparent 96%);'
+        : 'mix-blend-mode:multiply; -webkit-mask-image:linear-gradient(to right, black 74%, transparent 100%); mask-image:linear-gradient(to right, black 74%, transparent 100%);';
+      const pohStyle = t.dark
+        ? 'filter:invert(0.86) hue-rotate(180deg) saturate(1.35) contrast(1.15); opacity:0.78;'
+        : 'mix-blend-mode:multiply; opacity:0.94;';
+
+      document.getElementById('art').innerHTML = `
+        <img class="tui-art" src="/assets/tui_keulemans_1888.jpg" alt="" style="${tuiStyle}" />
+        <img class="poh-art" src="/assets/pohutukawa_hetley_1888.png" alt="" style="${pohStyle}" />
+      `;
+
+      const innerH = 166;
+      const waterH = (pct / 100) * innerH;
+      const waterY = 8 + (innerH - waterH);
+      const pctText = live.ok ? `${pct}%` : '--%';
+      const litText = live.ok ? `${live.litres.toLocaleString('en-NZ')} L` : '—';
+      const faultText = !live.online ? 'Sensor offline' : (!live.ok ? 'Check sensor' : '');
+      const iconSize = isGlance ? 15 : 19;
+      const rainText = live.rainMm >= 0.5 ? `${Math.round(live.rainMm)} mm` : '';
+
+      document.getElementById('ui').innerHTML = `
+        ${live.temp !== null ? `
+          <div class="weather-box" style="color:${t.ink};">
+            <div class="weather-row">
+              <span>${weatherIcon(live.weather, t.ink, iconSize)}</span>
+              <span class="weather-temp">${live.temp}°</span>
+            </div>
+            ${rainText ? `<div class="weather-rain" style="color:${waterCol};">${rainText}</div>` : ''}
+          </div>
+        ` : ''}
+
+        <div class="tank-group">
+          <div class="readout">
+            ${faultText ? `<div class="fault-pill">${faultText}</div>` : ''}
+            <div class="pct" style="color:${t.ink};">${pctText}</div>
+            <div class="litres" style="color:${t.inkMuted};">${litText}</div>
+          </div>
+          <svg class="tank-svg" viewBox="0 0 68 182">
+            <defs>
+              <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="6" stroke="${hatchCol}" stroke-opacity="0.13" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect x="4" y="4" width="60" height="174" fill="none" stroke="${frameCol}" stroke-width="1.6"/>
+            <rect x="8" y="8" width="52" height="${innerH}" fill="url(#hatch)" stroke="${frameCol}" stroke-width="1"/>
+            <rect x="8" y="${waterY.toFixed(1)}" width="52" height="${waterH.toFixed(1)}" fill="${waterCol}"/>
+            <line x1="8" y1="${waterY.toFixed(1)}" x2="60" y2="${waterY.toFixed(1)}" stroke="${menCol}" stroke-width="2"/>
+            <line x1="53" y1="50" x2="60" y2="50" stroke="${menCol}" stroke-opacity="0.55" stroke-width="1.2"/>
+            <line x1="50" y1="91" x2="60" y2="91" stroke="${menCol}" stroke-opacity="0.7" stroke-width="1.5"/>
+            <line x1="53" y1="132" x2="60" y2="132" stroke="${menCol}" stroke-opacity="0.55" stroke-width="1.2"/>
+          </svg>
+        </div>
+      `;
+    }
+
+    async function refreshState() {
+      try {
+        const res = await fetch('/api/state', { cache: 'no-store' });
+        if (!res.ok) return;
+        const d = await res.json();
+        live.time = (d.scene && d.scene.time_of_day) || 'day';
+        live.online = Boolean(d.tank && d.tank.online);
+        live.ok = Boolean(d.tank && d.tank.sensor_ok);
+        live.pct = (d.tank && d.tank.percent) || 0;
+        live.litres = (d.tank && d.tank.litres) || 0;
+        if (d.weather && d.weather.ok) {
+          live.weather = d.weather.condition || 'fine';
+          live.temp = d.weather.temp_c;
+          live.rainMm = d.weather.rain_24h_mm || 0;
+        }
+        render();
+      } catch (_) {}
+    }
+
+    const skyCtx = document.getElementById('sky').getContext('2d');
+    const frontCtx = document.getElementById('front').getContext('2d');
+
+    function drawCloud(ctx, cx, cy, scale, isDark) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+      [{ x: -24, y: 4, r: 16 }, { x: -6, y: -5, r: 22 }, { x: 16, y: -1, r: 19 }, { x: 32, y: 6, r: 13 }].forEach(p => {
+        const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r);
+        const col = isDark ? '170, 186, 196' : '92, 98, 92';
+        g.addColorStop(0, `rgba(${col}, 0.14)`);
+        g.addColorStop(1, `rgba(${col}, 0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function animate(ms) {
+      const timeS = ms * 0.001;
+      const t = TIMES[live.time] || TIMES.day;
+      skyCtx.clearRect(0, 0, 480, 320);
+      frontCtx.clearRect(0, 0, 480, 320);
+
+      if (t.dark && live.weather !== 'cloudy') {
+        const dim = live.weather === 'rain' ? 0.35 : 1.0;
+        for (const s of FIELD) {
+          const tw = 0.72 + 0.28 * Math.sin(timeS * 0.9 + s.phase);
+          skyCtx.fillStyle = `rgba(232, 228, 218, ${(s.baseA * tw * dim).toFixed(3)})`;
+          skyCtx.beginPath();
+          skyCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          skyCtx.fill();
+        }
+        for (const st of CRUX) {
+          const tw = 0.82 + 0.18 * Math.sin(timeS * st.speed + st.phase);
+          const a = tw * dim;
+          const g = skyCtx.createRadialGradient(st.x, st.y, 0, st.x, st.y, st.halo);
+          g.addColorStop(0, `rgba(${st.col}, ${(0.55 * a).toFixed(3)})`);
+          g.addColorStop(0.35, `rgba(${st.col}, ${(0.18 * a).toFixed(3)})`);
+          g.addColorStop(1, `rgba(${st.col}, 0)`);
+          skyCtx.fillStyle = g;
+          skyCtx.beginPath();
+          skyCtx.arc(st.x, st.y, st.halo, 0, Math.PI * 2);
+          skyCtx.fill();
+          skyCtx.fillStyle = `rgba(255, 253, 248, ${(0.95 * a).toFixed(3)})`;
+          skyCtx.beginPath();
+          skyCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          skyCtx.fill();
+        }
+      }
+
+      if (live.weather === 'cloudy') {
+        for (const c of CLOUDS) {
+          c.x -= c.speed;
+          if (c.x < 190) c.x = 520;
+          drawCloud(skyCtx, c.x, c.y, c.scale, t.dark);
+        }
+      }
+
+      if (live.weather === 'rain') {
+        frontCtx.lineCap = 'round';
+        for (const d of RAIN) {
+          d.x -= d.speed * 0.28;
+          d.y += d.speed;
+          if (d.y > 330 || d.x < 190) { d.x = 220 + Math.random() * 290; d.y = -20 - Math.random() * 40; }
+          frontCtx.strokeStyle = t.dark ? `rgba(156, 196, 210, ${d.alpha})` : `rgba(52, 86, 98, ${d.alpha})`;
+          frontCtx.lineWidth = 1;
+          frontCtx.beginPath();
+          frontCtx.moveTo(d.x, d.y);
+          frontCtx.lineTo(d.x - d.len * 0.28, d.y + d.len);
+          frontCtx.stroke();
+        }
+      }
+
+      if (live.weather === 'wind') {
+        for (const wp of WISPS) {
+          wp.x -= wp.speed;
+          if (wp.x + wp.len < 205) { wp.x = 495 + Math.random() * 50; wp.y = 22 + Math.random() * 118; }
+          const grad = skyCtx.createLinearGradient(wp.x, wp.y, wp.x + wp.len, wp.y);
+          const col = t.dark ? '190, 210, 218' : '74, 96, 102';
+          grad.addColorStop(0, `rgba(${col}, 0)`);
+          grad.addColorStop(0.5, `rgba(${col}, 0.24)`);
+          grad.addColorStop(1, `rgba(${col}, 0)`);
+          skyCtx.strokeStyle = grad;
+          skyCtx.lineWidth = 1;
+          skyCtx.beginPath();
+          for (let s = 0; s <= 16; s++) {
+            const frac = s / 16;
+            const px = wp.x + frac * wp.len;
+            const py = wp.y + Math.sin(frac * Math.PI * 2 + timeS * 0.85 + wp.phase) * wp.amp;
+            if (s === 0) skyCtx.moveTo(px, py); else skyCtx.lineTo(px, py);
+          }
+          skyCtx.stroke();
+        }
+        for (const p of STAMENS) {
+          p.wobble += 0.016;
+          p.x += p.vx + Math.sin(p.wobble) * 0.1;
+          p.y += p.vy + Math.cos(p.wobble * 1.3) * 0.08;
+          p.rot += p.vrot;
+          if (p.x < 175 || p.y > 265) { p.x = 245 + Math.random() * 115; p.y = 8 + Math.random() * 78; }
+          frontCtx.save();
+          frontCtx.translate(p.x, p.y);
+          frontCtx.rotate(p.rot);
+          frontCtx.strokeStyle = t.dark ? `rgba(226, 94, 88, ${p.alpha})` : `rgba(184, 41, 47, ${p.alpha})`;
+          frontCtx.lineWidth = 1.35;
+          frontCtx.lineCap = 'round';
+          frontCtx.beginPath();
+          frontCtx.moveTo(-p.len * 0.5, 0);
+          frontCtx.quadraticCurveTo(0, -1.6, p.len * 0.5, 0.4);
+          frontCtx.stroke();
+          frontCtx.fillStyle = t.dark ? `rgba(245, 212, 130, ${p.alpha * 0.85})` : `rgba(204, 154, 48, ${p.alpha * 0.85})`;
+          frontCtx.beginPath();
+          frontCtx.arc(p.len * 0.5, 0.4, 0.9, 0, Math.PI * 2);
+          frontCtx.fill();
+          frontCtx.restore();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    render();
+    refreshState();
+    setInterval(refreshState, 30000);
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
