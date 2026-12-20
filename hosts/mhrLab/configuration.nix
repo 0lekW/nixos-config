@@ -10,6 +10,7 @@
     ./media.nix
     ./apps.nix
     ./water-tank-level/tank-hub
+    ./water-tank-level/tank-tui
   ];
 
   networking.hostName = "mhrLab";
