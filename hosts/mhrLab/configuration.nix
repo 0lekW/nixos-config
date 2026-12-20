@@ -8,10 +8,7 @@
     ./network.nix
     ./monitoring
     ./media.nix
-    ./photos.nix
-    ./cameras.nix
-    ./dashboard.nix
-    ./files.nix
+    ./apps.nix
   ];
 
   networking.hostName = "mhrLab";
