@@ -163,7 +163,7 @@
         NOTIFY_INTERVAL_MINUTES = "30";
         WATER_GOAL_ML = "3200";
       };
-      # DISCORD_WEBHOOK_URL, OPENGYM_TOKEN
+      # DISCORD_WEBHOOK_URL, OPENGYM_TOKEN, WIDGET_TOKEN
       environmentFiles = [ config.sops.secrets.habits_env.path ];
       autoStart = true;
       extraOptions = [ "--network=homelab" ];
