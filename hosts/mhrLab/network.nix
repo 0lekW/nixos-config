@@ -1,7 +1,14 @@
 # DNS ad blocking for the house, the reverse proxy behind *.mhr.olek.co.nz,
 # and Tailscale so Olek can reach it remotely.
-{ config, ... }:
+{ config, pkgs, ... }:
 
+let
+  tailscaleServeConfig = pkgs.writeText "tailscale-serve.json" (builtins.toJSON {
+    TCP."443".HTTPS = true;
+    Web."\${TS_CERT_DOMAIN}:443".Handlers."/".Proxy = "http://127.0.0.1:8085";
+    AllowFunnel."\${TS_CERT_DOMAIN}:443" = true;
+  });
+in
 {
   virtualisation.oci-containers.containers = {
     pihole = {
@@ -51,6 +58,7 @@
       volumes = [
         "/var/lib/tailscale:/var/lib/tailscale"
         "/dev/net/tun:/dev/net/tun"
+        "${tailscaleServeConfig}:/config/serve.json:ro"
       ];
       environment = {
         TS_STATE_DIR = "/var/lib/tailscale";
@@ -58,6 +66,7 @@
         TS_USERSPACE = "false";
         TS_ACCEPT_DNS = "false";
         TS_ROUTES = "192.168.0.0/24";
+        TS_SERVE_CONFIG = "/config/serve.json";
       };
       # TS_AUTHKEY
       environmentFiles = [ config.sops.secrets.tailscale_env.path ];
