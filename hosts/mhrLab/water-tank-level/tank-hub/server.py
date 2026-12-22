@@ -369,9 +369,23 @@ def poll_sensor_loop() -> None:
         return
 
     last_wifi = 0.0
+    fallback_base: str | None = None
+
+    def fetch_with_fallback(path: str) -> dict[str, Any]:
+        nonlocal fallback_base
+        try:
+            return fetch_json(f"{SENSOR_URL}{path}", timeout=5.0)
+        except Exception as primary_exc:
+            if fallback_base and fallback_base != SENSOR_URL:
+                try:
+                    return fetch_json(f"{fallback_base}{path}", timeout=5.0)
+                except Exception:
+                    pass
+            raise primary_exc
+
     while True:
         try:
-            level = fetch_json(f"{SENSOR_URL}/api/level", timeout=5.0)
+            level = fetch_with_fallback("/api/level")
             STATE.set_tank(level)
         except Exception as exc:
             STATE.set_tank_error(str(exc))
@@ -380,8 +394,11 @@ def poll_sensor_loop() -> None:
         now = time.monotonic()
         if now - last_wifi >= WIFI_POLL_S:
             try:
-                wifi = fetch_json(f"{SENSOR_URL}/api/wifi", timeout=5.0)
+                wifi = fetch_with_fallback("/api/wifi")
                 STATE.set_wifi(wifi)
+                ip = wifi.get("ip")
+                if ip and ip != "0.0.0.0":
+                    fallback_base = f"http://{ip}"
                 last_wifi = now
             except Exception as exc:
                 log.debug("Failed to poll %s/api/wifi: %s", SENSOR_URL, exc)
@@ -491,6 +508,10 @@ class TankHubHandler(BaseHTTPRequestHandler):
         ctype = MIME_TYPES.get(path.suffix.lower(), "application/octet-stream")
         self._send(HTTPStatus.OK, ctype, path.read_bytes(), cache_control=cache_control)
 
+    def _is_public_funnel(self) -> bool:
+        # Tailscale Funnel always sets Tailscale-Funnel-Request on proxied public traffic.
+        return bool(self.headers.get("Tailscale-Funnel-Request"))
+
     def do_GET(self) -> None:
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
@@ -500,10 +521,16 @@ class TankHubHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/wifi":
+            if self._is_public_funnel():
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+                return
             self._send_json(HTTPStatus.OK, STATE.wifi_snapshot())
             return
 
         if path == "/metrics":
+            if self._is_public_funnel():
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+                return
             body = STATE.prometheus_metrics().encode("utf-8")
             self._send(HTTPStatus.OK, "text/plain; version=0.0.4; charset=utf-8", body)
             return

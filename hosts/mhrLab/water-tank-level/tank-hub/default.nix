@@ -22,7 +22,7 @@ in
       TZ = "Pacific/Auckland";
       TANK_BIND_HOST = "0.0.0.0";
       TANK_BIND_PORT = "8085";
-      TANK_SENSOR_URL = "http://tank-sensor.local";
+      TANK_SENSOR_URL = "http://192.168.0.107";
       TANK_WIDGET_JS = "${../iphone-widget/water-tank.js}";
       WEATHER_LAT = "-36.77";
       WEATHER_LON = "174.77";

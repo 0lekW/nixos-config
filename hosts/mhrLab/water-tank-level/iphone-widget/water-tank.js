@@ -13,7 +13,7 @@
 
 const BASE_URL = (args.widgetParameter && args.widgetParameter.trim())
   ? args.widgetParameter.trim().replace(/\/+$/, "")
-  : "https://tank.mhr.olek.co.nz";
+  : "https://mhrlab.tail9844e6.ts.net";
 
 const fm = FileManager.local();
 const CACHE_DIR = fm.joinPath(fm.cacheDirectory(), "mhrlab-tank-widget");
