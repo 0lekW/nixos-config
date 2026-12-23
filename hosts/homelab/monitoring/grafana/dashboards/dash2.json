@@ -112,7 +112,7 @@
             "type": "prometheus",
             "uid": "eeyqekat80mwwb"
           },
-          "expr": "rate(container_cpu_user_seconds_total{image!=\"\",instance=\"cadvisor:8080\"}[5m]) * 100",
+          "expr": "rate(container_cpu_usage_seconds_total{image!=\"\",instance=\"cadvisor:8080\"}[2m]) * 100 / scalar(count(node_cpu_seconds_total{mode=\"idle\",instance=\"192.168.1.200:9100\"}))",
           "intervalFactor": 2,
           "legendFormat": "{{name}}",
           "metric": "cpu",
@@ -215,11 +215,11 @@
             "type": "prometheus",
             "uid": "eeyqekat80mwwb"
           },
-          "expr": "container_memory_usage_bytes{image!=\"\",instance=\"cadvisor:8080\"}",
+          "expr": "container_memory_working_set_bytes{image!=\"\",instance=\"cadvisor:8080\"}",
           "hide": false,
           "intervalFactor": 2,
           "legendFormat": "{{name}}",
-          "metric": "container_memory_usage_bytes",
+          "metric": "container_memory_working_set_bytes",
           "refId": "A",
           "step": 10
         }
@@ -316,7 +316,7 @@
             "type": "prometheus",
             "uid": "eeyqekat80mwwb"
           },
-          "expr": "irate(container_network_receive_bytes_total{image!=\"\",instance=\"cadvisor:8080\"}[5m])",
+          "expr": "rate(container_network_receive_bytes_total{image!=\"\",interface=\"eth0\",instance=\"cadvisor:8080\"}[2m])",
           "intervalFactor": 2,
           "legendFormat": "{{name}}",
           "metric": "container_network_receive_bytes_total",

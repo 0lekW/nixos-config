@@ -111,7 +111,7 @@
             "uid": "eeyqekat80mwwb"
           },
           "editorMode": "code",
-          "expr": "100 - (avg by (instance) (irate(node_cpu_seconds_total{mode=\"idle\",instance=\"nodeexporter:9100\"}[5m])) * 100)",
+          "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\",instance=\"nodeexporter:9100\"}[2m])) * 100)",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -142,11 +142,11 @@
               },
               {
                 "color": "red",
-                "value": 80
+                "value": 13958643712
               }
             ]
           },
-          "unit": "decgbytes"
+          "unit": "bytes"
         },
         "overrides": []
       },
@@ -178,10 +178,17 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(node_memory_MemTotal_bytes{instance=\"nodeexporter:9100\"} - node_memory_MemAvailable_bytes{instance=\"nodeexporter:9100\"}) / 1024 / 1024 / 1024",
-          "legendFormat": "__auto",
+          "expr": "node_memory_MemTotal_bytes{instance=\"nodeexporter:9100\"} - node_memory_MemAvailable_bytes{instance=\"nodeexporter:9100\"} - (node_zfs_arc_size{instance=\"nodeexporter:9100\"} or vector(0))",
+          "legendFormat": "App Memory",
           "range": true,
           "refId": "A"
+        },
+        {
+          "editorMode": "code",
+          "expr": "node_zfs_arc_size{instance=\"nodeexporter:9100\"}",
+          "legendFormat": "ZFS ARC",
+          "range": true,
+          "refId": "B"
         }
       ],
       "title": "Memory Usage",

@@ -111,7 +111,7 @@
             "uid": "eeyqekat80mwwb"
           },
           "editorMode": "code",
-          "expr": "100 - (avg by (instance) (irate(node_cpu_seconds_total{mode=\"idle\",instance=\"192.168.1.200:9100\"}[5m])) * 100)",
+          "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\",instance=\"192.168.1.200:9100\"}[2m])) * 100)",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -142,11 +142,11 @@
               },
               {
                 "color": "red",
-                "value": 80
+                "value": 13958643712
               }
             ]
           },
-          "unit": "decgbytes"
+          "unit": "bytes"
         },
         "overrides": []
       },
@@ -178,7 +178,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(node_memory_MemTotal_bytes{instance=\"192.168.1.200:9100\"} - node_memory_MemAvailable_bytes{instance=\"192.168.1.200:9100\"}) / 1024 / 1024 / 1024",
+          "expr": "node_memory_MemTotal_bytes{instance=\"192.168.1.200:9100\"} - node_memory_MemAvailable_bytes{instance=\"192.168.1.200:9100\"}",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -247,7 +247,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "node_hwmon_temp_celsius{chip=\"pci0000:00_0000:00:18_3\", sensor=\"temp1\"}",
+          "expr": "node_hwmon_temp_celsius{instance=\"192.168.1.200:9100\", chip=\"pci0000:00_0000:00:18_3\", sensor=\"temp1\"}",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "legendFormat": "CPU Temp",
@@ -262,7 +262,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "node_hwmon_temp_celsius{chip=\"nvme_nvme0\", sensor=\"temp1\"}",
+          "expr": "node_hwmon_temp_celsius{instance=\"192.168.1.200:9100\", chip=\"nvme_nvme0\", sensor=\"temp1\"}",
           "fullMetaSearch": false,
           "hide": false,
           "includeNullMetadata": true,
@@ -270,23 +270,6 @@
           "legendFormat": "NVME SSD Temp",
           "range": true,
           "refId": "B",
-          "useBackend": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "eeyqekat80mwwb"
-          },
-          "disableTextWrap": false,
-          "editorMode": "builder",
-          "expr": "node_hwmon_temp_celsius{chip=\"pci0000:00_0000:00:18_3\", sensor=\"temp1\"}",
-          "fullMetaSearch": false,
-          "hide": false,
-          "includeNullMetadata": true,
-          "instant": false,
-          "legendFormat": "GPU Temp",
-          "range": true,
-          "refId": "C",
           "useBackend": false
         }
       ],

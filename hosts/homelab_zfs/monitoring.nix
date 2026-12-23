@@ -11,11 +11,13 @@
         "/proc:/host/proc:ro"
         "/sys:/host/sys:ro"
         "/sys/class/hwmon:/host/sys/class/hwmon:ro"
+        "/var/lib/node-exporter/textfile:/textfile:ro"
       ];
       cmd = [
         "--path.procfs=/host/proc"
         "--path.sysfs=/host/sys"
         "--collector.hwmon"
+        "--collector.textfile.directory=/textfile"
       ];
       autoStart = true;
     };

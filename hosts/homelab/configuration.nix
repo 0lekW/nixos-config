@@ -5,6 +5,7 @@
     ./hardware-configuration.nix
     ../../modules/common.nix
     ../../modules/olek-lan.nix
+    ../../modules/git-status.nix
     ./monitoring
     ./media.nix
     ./ai.nix
@@ -13,6 +14,13 @@
   ];
 
   networking.hostName = "nixos_homelab";
+
+  homelab.gitStatus = {
+    enable = true;
+    repoPath = "/home/olek/nixos-config";
+    user = "olek";
+    hostLabel = "homelab";
+  };
   networking.interfaces.enp4s0.ipv4.addresses = [
     {
       address = "192.168.1.200";

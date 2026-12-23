@@ -1,6 +1,13 @@
 # DNS filtering, reverse proxy, VPN, remote desktop.
-{ config, ... }:
+{ config, pkgs, ... }:
 
+let
+  tailscaleServeConfig = pkgs.writeText "tailscale-serve.json" (builtins.toJSON {
+    TCP."443".HTTPS = true;
+    Web."\${TS_CERT_DOMAIN}:443".Handlers."/".Proxy = "http://127.0.0.1:8766";
+    AllowFunnel."\${TS_CERT_DOMAIN}:443" = true;
+  });
+in
 {
   virtualisation.oci-containers.containers = {
     rustdesk-hbbs = {
@@ -75,12 +82,14 @@
       volumes = [
         "/var/lib/tailscale:/var/lib/tailscale"
         "/dev/net/tun:/dev/net/tun"
+        "${tailscaleServeConfig}:/config/serve.json:ro"
       ];
       environment = {
         TS_STATE_DIR = "/var/lib/tailscale";
         TS_HOSTNAME = "homelab";
         TS_USERSPACE = "false";
         TS_ACCEPT_DNS = "false";
+        TS_SERVE_CONFIG = "/config/serve.json";
       };
       environmentFiles = [ config.sops.secrets.tailscale_env.path ];
       extraOptions = [

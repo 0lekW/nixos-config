@@ -4,6 +4,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/common.nix
+    ../../modules/git-status.nix
     ./storage.nix
     ./network.nix
     ./monitoring
@@ -15,6 +16,13 @@
 
   networking.hostName = "mhrLab";
   networking.hostId = "0d22c46e"; # required by ZFS
+
+  homelab.gitStatus = {
+    enable = true;
+    repoPath = "/home/jozef/nixos-config";
+    user = "jozef";
+    hostLabel = "mhrLab";
+  };
 
   # Jozef's LAN, not Olek's: its own router and address range.
   networking.useDHCP = false;

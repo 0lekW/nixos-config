@@ -5,12 +5,20 @@
     ./hardware-configuration.nix
     ../../modules/common.nix
     ../../modules/olek-lan.nix
+    ../../modules/git-status.nix
     ./ai.nix
     ./monitoring.nix
   ];
 
   networking.hostName = "nixos_zfs_storage";
   networking.hostId = "afd9d661"; # required by ZFS
+
+  homelab.gitStatus = {
+    enable = true;
+    repoPath = "/home/olek/nixos-config";
+    user = "olek";
+    hostLabel = "homelab_zfs";
+  };
 
   environment.systemPackages = with pkgs; [
     vim
