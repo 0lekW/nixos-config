@@ -14,46 +14,54 @@
               <p class="color-subdue">No server git metrics reported yet.</p>
             {{- else -}}
               <ul class="list list-gap-14">
+                {{- range $results -}}{{- if eq (.String "metric.host") "homelab" -}}{{ template "git-host-row" . }}{{- end -}}{{- end -}}
+                {{- range $results -}}{{- if eq (.String "metric.host") "homelab_zfs" -}}{{ template "git-host-row" . }}{{- end -}}{{- end -}}
+                {{- range $results -}}{{- if eq (.String "metric.host") "mhrLab" -}}{{ template "git-host-row" . }}{{- end -}}{{- end -}}
                 {{- range $results -}}
-                  {{- $host := .String "metric.host" -}}
-                  {{- $branch := .String "metric.branch" -}}
-                  {{- $head := .String "metric.head" -}}
-                  {{- $running := .String "metric.running" -}}
-                  {{- $behind := .String "metric.behind_origin" -}}
-                  {{- $ahead := .String "metric.ahead_origin" -}}
-                  {{- $behindMain := .String "metric.behind_main" -}}
-                  {{- $dirty := .String "metric.dirty" -}}
-                  {{- $rebuild := .String "metric.needs_rebuild" -}}
-                  {{- $fetchOk := .String "metric.fetch_ok" -}}
-                  <li>
-                    <div class="flex items-center justify-between gap-10">
-                      <span class="color-highlight size-h4">{{ $host }}</span>
-                      <span class="color-primary">{{ $branch }} <span class="color-subdue">@ {{ $head }}</span></span>
-                    </div>
-                    <ul class="list-horizontal-text size-h5 margin-top-3">
-                      {{- if eq $fetchOk "0" -}}
-                        <li class="color-negative">fetch failed</li>
-                      {{- else if and (eq $behind "0") (eq $ahead "0") -}}
-                        <li class="color-positive">up to date</li>
-                      {{- else -}}
-                        {{- if ne $behind "0" -}}<li class="color-negative">{{ $behind }} behind origin</li>{{- end -}}
-                        {{- if ne $ahead "0" -}}<li class="color-primary">{{ $ahead }} ahead</li>{{- end -}}
-                      {{- end -}}
-                      {{- if and (ne $branch "main") (ne $behindMain "0") -}}
-                        <li class="color-subdue">{{ $behindMain }} behind main</li>
-                      {{- end -}}
-                      {{- if eq $dirty "1" -}}
-                        <li class="color-negative">dirty</li>
-                      {{- end -}}
-                      {{- if eq $rebuild "1" -}}
-                        <li class="color-negative">needs rebuild ({{ $running }})</li>
-                      {{- else -}}
-                        <li class="color-positive">running HEAD</li>
-                      {{- end -}}
-                    </ul>
-                  </li>
+                  {{- $h := .String "metric.host" -}}
+                  {{- if and (ne $h "homelab") (ne $h "homelab_zfs") (ne $h "mhrLab") -}}{{ template "git-host-row" . }}{{- end -}}
                 {{- end -}}
               </ul>
+            {{- end -}}
+
+            {{- define "git-host-row" -}}
+              {{- $host := .String "metric.host" -}}
+              {{- $branch := .String "metric.branch" -}}
+              {{- $head := .String "metric.head" -}}
+              {{- $running := .String "metric.running" -}}
+              {{- $behind := .String "metric.behind_origin" -}}
+              {{- $ahead := .String "metric.ahead_origin" -}}
+              {{- $behindMain := .String "metric.behind_main" -}}
+              {{- $dirty := .String "metric.dirty" -}}
+              {{- $rebuild := .String "metric.needs_rebuild" -}}
+              {{- $fetchOk := .String "metric.fetch_ok" -}}
+              <li>
+                <div class="flex items-center justify-between gap-10">
+                  <span class="color-highlight size-h4">{{ $host }}</span>
+                  <span class="color-primary">{{ $branch }} <span class="color-subdue">@ {{ $head }}</span></span>
+                </div>
+                <ul class="list-horizontal-text size-h5 margin-top-3">
+                  {{- if eq $fetchOk "0" -}}
+                    <li class="color-negative">fetch failed</li>
+                  {{- else if and (eq $behind "0") (eq $ahead "0") -}}
+                    <li class="color-positive">up to date</li>
+                  {{- else -}}
+                    {{- if ne $behind "0" -}}<li class="color-negative">{{ $behind }} behind origin</li>{{- end -}}
+                    {{- if ne $ahead "0" -}}<li class="color-primary">{{ $ahead }} ahead</li>{{- end -}}
+                  {{- end -}}
+                  {{- if and (ne $branch "main") (ne $behindMain "0") -}}
+                    <li class="color-subdue">{{ $behindMain }} behind main</li>
+                  {{- end -}}
+                  {{- if eq $dirty "1" -}}
+                    <li class="color-negative">dirty</li>
+                  {{- end -}}
+                  {{- if eq $rebuild "1" -}}
+                    <li class="color-negative">needs rebuild ({{ $running }})</li>
+                  {{- else -}}
+                    <li class="color-positive">running HEAD</li>
+                  {{- end -}}
+                </ul>
+              </li>
             {{- end -}}
 
     - size: full
