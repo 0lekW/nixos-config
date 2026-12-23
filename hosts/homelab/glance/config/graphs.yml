@@ -1,0 +1,86 @@
+- name: Graphs
+  columns:
+    - size: small
+      widgets:
+        - type: custom-api
+          title: Server Git Status
+          cache: 1m
+          url: http://prometheus:9090/api/v1/query
+          parameters:
+            query: nixos_git_info
+          template: |
+            {{- $results := .JSON.Array "data.result" -}}
+            {{- if eq (len $results) 0 -}}
+              <p class="color-subdue">No server git metrics reported yet.</p>
+            {{- else -}}
+              <ul class="list list-gap-14">
+                {{- range $results -}}
+                  {{- $host := .String "metric.host" -}}
+                  {{- $branch := .String "metric.branch" -}}
+                  {{- $head := .String "metric.head" -}}
+                  {{- $running := .String "metric.running" -}}
+                  {{- $behind := .String "metric.behind_origin" -}}
+                  {{- $ahead := .String "metric.ahead_origin" -}}
+                  {{- $behindMain := .String "metric.behind_main" -}}
+                  {{- $dirty := .String "metric.dirty" -}}
+                  {{- $rebuild := .String "metric.needs_rebuild" -}}
+                  {{- $fetchOk := .String "metric.fetch_ok" -}}
+                  <li>
+                    <div class="flex items-center justify-between gap-10">
+                      <span class="color-highlight size-h4">{{ $host }}</span>
+                      <span class="color-primary">{{ $branch }} <span class="color-subdue">@ {{ $head }}</span></span>
+                    </div>
+                    <ul class="list-horizontal-text size-h5 margin-top-3">
+                      {{- if eq $fetchOk "0" -}}
+                        <li class="color-negative">fetch failed</li>
+                      {{- else if and (eq $behind "0") (eq $ahead "0") -}}
+                        <li class="color-positive">up to date</li>
+                      {{- else -}}
+                        {{- if ne $behind "0" -}}<li class="color-negative">{{ $behind }} behind origin</li>{{- end -}}
+                        {{- if ne $ahead "0" -}}<li class="color-primary">{{ $ahead }} ahead</li>{{- end -}}
+                      {{- end -}}
+                      {{- if and (ne $branch "main") (ne $behindMain "0") -}}
+                        <li class="color-subdue">{{ $behindMain }} behind main</li>
+                      {{- end -}}
+                      {{- if eq $dirty "1" -}}
+                        <li class="color-negative">dirty</li>
+                      {{- end -}}
+                      {{- if eq $rebuild "1" -}}
+                        <li class="color-negative">needs rebuild ({{ $running }})</li>
+                      {{- else -}}
+                        <li class="color-positive">running HEAD</li>
+                      {{- end -}}
+                    </ul>
+                  </li>
+                {{- end -}}
+              </ul>
+            {{- end -}}
+
+    - size: full
+      widgets:
+        - type: group
+          widgets:
+            - type: iframe
+              title: homelab General Monitoring
+              source: https://graphs.olek.co.nz/d/a0519aa9-6513-44e4-9cf8-ccfbadd56388/dash1?orgId=1&kiosk=1&theme=dark
+              height: 550
+            - type: iframe
+              title: homelab Docker Monitoring
+              source: https://graphs.olek.co.nz/d/7ea7d072-ee14-4401-a784-bd606b8e01dd/dash2?orgId=1&kiosk=1&theme=dark
+              height: 550
+
+        - type: group
+          widgets:
+            - type: iframe
+              title: zfs General Monitoring
+              source: https://graphs.olek.co.nz/d/b0519aa9-6513-44e4-9cf8-ccfbadd56389/dash3?orgId=1&kiosk=1&theme=dark
+              height: 550
+            - type: iframe
+              title: zfs Docker Monitoring
+              source: https://graphs.olek.co.nz/d/8ea7d072-ee14-4401-a784-bd606b8e01de/dash4?orgId=1&kiosk=1&theme=dark
+              height: 550
+
+        - type: iframe
+          title: mhrLab General Monitoring
+          source: https://graphs.olek.co.nz/d/c0519aa9-6513-44e4-9cf8-ccfbadd56390/dash5-mhrlab-node?orgId=1&kiosk=1&theme=dark
+          height: 550

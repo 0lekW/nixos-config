@@ -53,6 +53,7 @@
           sops-nix.nixosModules.sops
           # Build the secrets helper from sops-nix's own nixpkgs, not ours.
           { sops.package = sops-nix.packages.${system}.sops-install-secrets; }
+          { system.configurationRevision = self.rev or "dirty"; }
           ./hosts/homelab/configuration.nix
         ];
       };
@@ -68,6 +69,7 @@
           )
           sops-nix.nixosModules.sops
           { sops.package = sops-nix.packages.${system}.sops-install-secrets; }
+          { system.configurationRevision = self.rev or "dirty"; }
           ./hosts/homelab_zfs/configuration.nix
         ];
       };
@@ -84,6 +86,7 @@
           )
           sops-nix.nixosModules.sops
           { sops.package = sops-nix.packages.${system}.sops-install-secrets; }
+          { system.configurationRevision = self.rev or "dirty"; }
           ./hosts/mhrLab/configuration.nix
         ];
       };
@@ -98,6 +101,7 @@
             home-manager.backupFileExtension = "hm-bak";
             home-manager.users.alex = import ./hosts/desktop/home/alex/home.nix;
           }
+          { system.configurationRevision = self.rev or "dirty"; }
           ./hosts/desktop/configuration.nix
         ];
       };
