@@ -79,10 +79,10 @@ pages:
 
       - size: small
         widgets:
-          # - type: iframe
-          #   title: Water Tank
-          #   source: https://tank.mhr.olek.co.nz/widget/glance
-          #   height: 190
+          - type: iframe
+            title: Water Tank
+            source: https://tank.mhr.olek.co.nz/widget/glance
+            height: 190
 
           - type: calendar
             first-day-of-week: monday
