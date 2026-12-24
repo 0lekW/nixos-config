@@ -64,6 +64,7 @@ in
         TS_HOSTNAME = "mhrlab";
         TS_USERSPACE = "false";
         TS_ACCEPT_DNS = "false";
+        TS_EXTRA_ARGS = "--reset";
         TS_SERVE_CONFIG = "/config/serve.json";
       };
       # TS_AUTHKEY
