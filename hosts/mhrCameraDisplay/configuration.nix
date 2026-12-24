@@ -13,10 +13,27 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/common.nix
+    ../../modules/git-status.nix
     ./kiosk.nix
   ];
 
   networking.hostName = "mhrCameraDisplay";
+
+  homelab.gitStatus = {
+    enable = true;
+    repoPath = "/home/nixos/nixos-config";
+    user = "nixos";
+    hostLabel = "mhrCameraDisplay";
+  };
+
+  # Native node-exporter (Docker is off here) so homelab's Prometheus can
+  # scrape git_status.prom over Tailscale (tailscale0 is a trusted interface).
+  services.prometheus.exporters.node = {
+    enable = true;
+    port = 9100;
+    enabledCollectors = [ "textfile" ];
+    extraFlags = [ "--collector.textfile.directory=/var/lib/node-exporter/textfile" ];
+  };
 
   # Boots firmware -> U-Boot -> /boot/extlinux/extlinux.conf, so common.nix's
   # systemd-boot has to go or the two conflict.
@@ -67,9 +84,7 @@
       "networkmanager"
       "wheel"
     ];
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINp0RMo9XWxdu7y2ZcYpPm5+0Ne+QvcVa9guJYch8XyV alexw@DESKTOP-PGJ65GF"
-    ];
+    openssh.authorizedKeys.keys = import ../../modules/ssh-keys.nix;
   };
 
   # Unattended `nixos-rebuild` over SSH.

@@ -1,4 +1,4 @@
-# Shared SSH public keys authorised on server hosts (homelab, homelab_zfs, mhrLab).
+# Shared SSH public keys authorised on server hosts (homelab, homelab_zfs, mhrLab, mhrCameraDisplay).
 [
   # Windows PC
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINp0RMo9XWxdu7y2ZcYpPm5+0Ne+QvcVa9guJYch8XyV"

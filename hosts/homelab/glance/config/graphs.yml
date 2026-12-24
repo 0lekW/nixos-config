@@ -17,9 +17,10 @@
                 {{- range $results -}}{{- if eq (.String "metric.host") "homelab" -}}{{ template "git-host-row" . }}{{- end -}}{{- end -}}
                 {{- range $results -}}{{- if eq (.String "metric.host") "homelab_zfs" -}}{{ template "git-host-row" . }}{{- end -}}{{- end -}}
                 {{- range $results -}}{{- if eq (.String "metric.host") "mhrLab" -}}{{ template "git-host-row" . }}{{- end -}}{{- end -}}
+                {{- range $results -}}{{- if eq (.String "metric.host") "mhrCameraDisplay" -}}{{ template "git-host-row" . }}{{- end -}}{{- end -}}
                 {{- range $results -}}
                   {{- $h := .String "metric.host" -}}
-                  {{- if and (ne $h "homelab") (ne $h "homelab_zfs") (ne $h "mhrLab") -}}{{ template "git-host-row" . }}{{- end -}}
+                  {{- if and (ne $h "homelab") (ne $h "homelab_zfs") (ne $h "mhrLab") (ne $h "mhrCameraDisplay") -}}{{ template "git-host-row" . }}{{- end -}}
                 {{- end -}}
               </ul>
             {{- end -}}
