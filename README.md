@@ -63,7 +63,7 @@ My personal NixOS flake-based system configurations.
 **Purpose:** Home server at seperate location, at `192.168.0.200`. Mostly used as a media server and for security camera footage.
 
 - **Pi-hole** — DNS ad blocker for the house at `https://pihole.mhr.olek.co.nz/admin` or `http://192.168.0.200:8082/admin`
-- **Tailscale** — Joins existing tailnet as `mhrlab`, advertises `192.168.0.0/24`
+- **Tailscale** — Joins existing tailnet as `mhrlab`
 - **Nginx Proxy Manager** — Reverse proxy for `*.mhr.olek.co.nz`, admin UI at `https://proxy.mhr.olek.co.nz` or `http://192.168.0.200:81`
 - **Glance** — Dashboard at `https://home.mhr.olek.co.nz` or `http://192.168.0.200:8080`
 - **Grafana** — Dashboards at `https://graphs.mhr.olek.co.nz` or `http://192.168.0.200:3000`
@@ -82,6 +82,17 @@ My personal NixOS flake-based system configurations.
 - **Samba** — `shared` and `media` shares
 
 **To-do (mhrLab):**
+- [ ] 
+
+### mhrCameraDisplay
+**Hardware:** Raspberry Pi 4 Model B (1GB), 32GB microSD, 14" NT140FHM-N47 eDP panel on an HDMI->eDP controller board.
+**Purpose:** Wall display at the same location as mhrLab, showing the four cameras live.
+
+- **camera-wall** (`kiosk.nix`) — ffmpeg tiles the four camera substreams into one 1080p picture, mpv draws it straight to KMS/DRM on tty1. No X server or compositor, and no web UI
+- **Streams** — Pulled from mhrLab's go2rtc as `cam1_sub`..`cam4_sub`, 640x480 at 15fps.
+- **Tailscale** — Joins the tailnet as `mhrcameradisplay`
+
+**To-do (mhrCameraDisplay):**
 - [ ] 
 
 ### Desktop Machine
