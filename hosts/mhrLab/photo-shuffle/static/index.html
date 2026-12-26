@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Photo Shuffle — mhrLab</title>
+  <style>
+    :root {
+      --bg: #0b0c0f;
+      --glass: rgba(18, 20, 26, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Full-bleed slideshow stage */
+    #stage {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      pointer-events: none;
+    }
+    .slide.active { opacity: 1; }
+
+    .slide-bg {
+      position: absolute;
+      inset: -40px;
+      background-size: cover;
+      background-position: center;
+      filter: blur(36px) brightness(0.42) saturate(1.15);
+      transform: scale(1.08);
+    }
+
+    .slide-img {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Subtle progress bar at top */
+    #progressWrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(255,255,255,0.08);
+      z-index: 20;
+      pointer-events: none;
+    }
+    #progressBar {
+      height: 100%;
+      width: 0%;
+      background: rgba(255,255,255,0.55);
+      transition: width 0.2s linear;
+    }
+
+    /* Empty / loading message */
+    #centerStatus {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 10;
+      color: var(--muted);
+      text-align: center;
+      padding: 24px;
+    }
+    #centerStatus.hidden { display: none; }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 2.5px solid rgba(255,255,255,0.18);
+      border-top-color: var(--text);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Date pill */
+    #dateBadge {
+      position: fixed;
+      left: max(20px, env(safe-area-inset-left));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      padding: 7px 14px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: rgba(255, 255, 255, 0.9);
+      z-index: 15;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #dateBadge.hidden { opacity: 0; pointer-events: none; }
+    body.ui-visible #dateBadge {
+      transform: translateY(-68px);
+    }
+
+    /* Top-right library count pill */
+    #topBar {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      z-index: 25;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+    body.ui-visible #topBar {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      font-size: 12px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Bottom floating toolbar */
+    #controls {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 10px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 16px;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+    body.ui-visible #controls {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    button, select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover, select:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    button:active { transform: scale(0.97); }
+    button.icon-btn { padding: 8px 10px; min-width: 38px; }
+    button.active {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    button.primary {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+    }
+    button.primary:hover {
+      background: rgba(56, 189, 248, 0.32);
+    }
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.14);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    select {
+      padding-right: 10px;
+    }
+    select option {
+      background: #16181f;
+      color: var(--text);
+    }
+
+    /* Full-size video element tucked behind #stage so Safari treats it as a real
+       visible video surface eligible for AirPlay Video handoff (not 1x1 / hidden). */
+    #airplayVideo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #toast {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      font-size: 13px;
+      color: var(--text);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #toast.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    svg { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+  </style>
+</head>
+<body class="ui-visible">
+  <div id="progressWrap"><div id="progressBar"></div></div>
+
+  <div id="stage">
+    <div class="slide" id="layerA">
+      <div class="slide-bg"></div>
+      <img class="slide-img" alt="" />
+    </div>
+    <div class="slide" id="layerB">
+      <div class="slide-bg"></div>
+      <img class="slide-img" alt="" />
+    </div>
+  </div>
+
+  <div id="centerStatus">
+    <div class="spinner"></div>
+    <div id="centerStatusText">Scanning photo library…</div>
+  </div>
+
+  <div id="dateBadge" class="hidden"></div>
+
+  <div id="topBar">
+    <span class="pill" id="countPill">0 photos</span>
+    <button class="pill" id="rescanBtn" title="Rescan Immich folder">Rescan</button>
+  </div>
+
+  <div id="controls">
+    <button class="icon-btn" id="prevBtn" title="Previous (Left arrow)">
+      <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+    </button>
+    <button class="icon-btn" id="playPauseBtn" title="Play / Pause (Space)">
+      <svg id="pauseIcon" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      <svg id="playIcon" viewBox="0 0 24 24" style="display:none"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button class="icon-btn" id="nextBtn" title="Next (Right arrow)">
+      <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+    </button>
+
+    <div class="divider"></div>
+
+    <button id="shuffleBtn" class="active" title="Toggle Shuffle / Incremental order (S)">
+      <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+      <span id="shuffleLabel">Shuffle</span>
+    </button>
+
+    <select id="intervalSelect" title="Seconds per photo">
+      <option value="5">5s</option>
+      <option value="8" selected>8s</option>
+      <option value="12">12s</option>
+      <option value="20">20s</option>
+      <option value="30">30s</option>
+    </select>
+
+    <button id="dateToggleBtn" class="active" title="Show photo date">Date</button>
+
+    <button class="icon-btn" id="fsBtn" title="Fullscreen (F)">
+      <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+    </button>
+
+    <div class="divider"></div>
+
+    <button id="airplayBtn" class="primary" title="AirPlay 1080p slideshow to TV">
+      <svg viewBox="0 0 24 24"><path d="M6 22h12l-6-6-6 6zM21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h4v-2H3V5h18v12h-4v2h4c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+      <span id="airplayLabel">AirPlay</span>
+    </button>
+    <button id="stopAirplayBtn" style="display:none" title="Stop AirPlay stream">Stop TV</button>
+  </div>
+
+  <div id="toast"></div>
+  <video id="airplayVideo" playsinline x-webkit-airplay="allow" airplay="allow"></video>
+
+  <script>
+    const state = {
+      queue: [],
+      history: [],
+      historyIdx: -1,
+      currentId: null,
+      shuffle: true,
+      playing: true,
+      intervalSec: parseInt(localStorage.getItem('ps_interval') || '8', 10),
+      showDate: localStorage.getItem('ps_date') !== '0',
+      activeLayer: 'A',
+      timerStart: 0,
+      rafId: null,
+      uiTimer: null,
+      toastTimer: null,
+      airplaying: false,
+      preloaded: new Map(), // id -> { blobUrl, date }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const layerA = $('layerA');
+    const layerB = $('layerB');
+    const dateBadge = $('dateBadge');
+    const countPill = $('countPill');
+    const progressBar = $('progressBar');
+    const centerStatus = $('centerStatus');
+    const centerStatusText = $('centerStatusText');
+    const intervalSelect = $('intervalSelect');
+    const dateToggleBtn = $('dateToggleBtn');
+    const shuffleBtn = $('shuffleBtn');
+    const shuffleLabel = $('shuffleLabel');
+    const airplayBtn = $('airplayBtn');
+    const airplayLabel = $('airplayLabel');
+    const stopAirplayBtn = $('stopAirplayBtn');
+    const airplayVideo = $('airplayVideo');
+    const toast = $('toast');
+
+    function showToast(msg, ms = 3200) {
+      toast.textContent = msg;
+      toast.classList.add('visible');
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => toast.classList.remove('visible'), ms);
+    }
+
+    intervalSelect.value = String(state.intervalSec);
+    dateToggleBtn.classList.toggle('active', state.showDate);
+
+    // Auto-hide UI after inactivity
+    function bumpUI() {
+      document.body.classList.add('ui-visible');
+      clearTimeout(state.uiTimer);
+      state.uiTimer = setTimeout(() => {
+        document.body.classList.remove('ui-visible');
+      }, 3200);
+    }
+    ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach((ev) =>
+      window.addEventListener(ev, bumpUI, { passive: true })
+    );
+    bumpUI();
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        if (!res.ok) return null;
+        const data = await res.json();
+        const c = data.library?.count || 0;
+        const scanning = data.library?.scanning;
+        countPill.textContent = scanning
+          ? `Scanning… (${c.toLocaleString()})`
+          : `${c.toLocaleString()} photos`;
+        return data;
+      } catch {
+        return null;
+      }
+    }
+
+    function updateShuffleUI() {
+      shuffleBtn.classList.toggle('active', state.shuffle);
+      shuffleLabel.textContent = state.shuffle ? 'Shuffle' : 'In Order';
+    }
+    updateShuffleUI();
+
+    async function refillQueue() {
+      const mode = state.shuffle ? 'shuffle' : 'ordered';
+      let url = `/api/batch?count=30&mode=${mode}`;
+      if (!state.shuffle) {
+        const anchor = state.queue.length > 0
+          ? state.queue[state.queue.length - 1]
+          : state.currentId;
+        if (anchor) {
+          url += `&after=${encodeURIComponent(anchor)}`;
+        }
+      }
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.ids) && data.ids.length > 0) {
+        state.queue.push(...data.ids);
+      }
+      if (typeof data.total === 'number') {
+        countPill.textContent = `${data.total.toLocaleString()} photos`;
+      }
+    }
+
+    async function loadPhotoBlob(id) {
+      if (state.preloaded.has(id)) return state.preloaded.get(id);
+      const maxDim = Math.min(2560, Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1));
+      const w = maxDim > 1600 ? 1920 : 1280;
+      const res = await fetch(`/api/photo/${encodeURIComponent(id)}?w=${w}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const date = res.headers.get('X-Photo-Date') || '';
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const entry = { blobUrl, date };
+      state.preloaded.set(id, entry);
+      // Keep cache bounded
+      if (state.preloaded.size > 12) {
+        const oldestKey = state.preloaded.keys().next().value;
+        const oldest = state.preloaded.get(oldestKey);
+        if (oldest) URL.revokeObjectURL(oldest.blobUrl);
+        state.preloaded.delete(oldestKey);
+      }
+      return entry;
+    }
+
+    function preloadUpcoming() {
+      const upcoming = state.queue.slice(0, 2);
+      for (const id of upcoming) {
+        if (!state.preloaded.has(id)) {
+          loadPhotoBlob(id).catch(() => {});
+        }
+      }
+    }
+
+    function displayEntry(entry) {
+      const nextName = state.activeLayer === 'A' ? 'B' : 'A';
+      const nextEl = nextName === 'A' ? layerA : layerB;
+      const prevEl = state.activeLayer === 'A' ? layerA : layerB;
+
+      const img = nextEl.querySelector('.slide-img');
+      const bg = nextEl.querySelector('.slide-bg');
+      img.src = entry.blobUrl;
+      bg.style.backgroundImage = `url("${entry.blobUrl}")`;
+
+      nextEl.classList.add('active');
+      prevEl.classList.remove('active');
+      state.activeLayer = nextName;
+
+      centerStatus.classList.add('hidden');
+      if (state.showDate && entry.date) {
+        dateBadge.textContent = entry.date;
+        dateBadge.classList.remove('hidden');
+      } else {
+        dateBadge.classList.add('hidden');
+      }
+
+      state.timerStart = performance.now();
+    }
+
+    async function showNext(attempts = 0) {
+      if (state.historyIdx < state.history.length - 1) {
+        state.historyIdx++;
+        const id = state.history[state.historyIdx];
+        try {
+          state.currentId = id;
+          displayEntry(await loadPhotoBlob(id));
+          return;
+        } catch {
+          return showNext(attempts + 1);
+        }
+      }
+
+      if (state.queue.length < 5) {
+        await refillQueue();
+      }
+      if (state.queue.length === 0) {
+        centerStatus.classList.remove('hidden');
+        centerStatusText.textContent = 'No photos found yet — waiting for library scan…';
+        setTimeout(() => showNext(0), 3000);
+        return;
+      }
+
+      const id = state.queue.shift();
+      try {
+        const entry = await loadPhotoBlob(id);
+        state.currentId = id;
+        state.history.push(id);
+        if (state.history.length > 50) state.history.shift();
+        state.historyIdx = state.history.length - 1;
+        displayEntry(entry);
+        preloadUpcoming();
+      } catch {
+        if (attempts < 8) {
+          showNext(attempts + 1);
+        }
+      }
+    }
+
+    async function showPrev() {
+      if (state.historyIdx > 0) {
+        state.historyIdx--;
+        const id = state.history[state.historyIdx];
+        try {
+          state.currentId = id;
+          displayEntry(await loadPhotoBlob(id));
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      // In incremental mode, allow stepping backward before the anchor photo too
+      if (!state.shuffle && state.currentId) {
+        try {
+          const res = await fetch(`/api/prev?before=${encodeURIComponent(state.currentId)}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data.id) return;
+          const entry = await loadPhotoBlob(data.id);
+          state.currentId = data.id;
+          state.history.unshift(data.id);
+          if (state.history.length > 50) state.history.pop();
+          state.historyIdx = 0;
+          displayEntry(entry);
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    function setPlaying(val) {
+      state.playing = val;
+      $('pauseIcon').style.display = val ? '' : 'none';
+      $('playIcon').style.display = val ? 'none' : '';
+      if (val) state.timerStart = performance.now();
+    }
+
+    function tick(now) {
+      if (state.playing && !state.airplaying && state.historyIdx >= 0) {
+        const elapsed = (now - state.timerStart) / 1000;
+        const pct = Math.min(100, (elapsed / state.intervalSec) * 100);
+        progressBar.style.width = `${pct}%`;
+        if (elapsed >= state.intervalSec) {
+          state.timerStart = now + 999999; // prevent double trigger while loading
+          showNext();
+        }
+      } else {
+        progressBar.style.width = '0%';
+      }
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    async function syncFromTV() {
+      if (!state.airplaying) return;
+      const data = await fetchStatus();
+      const tvId = data?.hls?.tv_id || data?.hls?.current_id;
+      if (tvId && tvId !== state.currentId) {
+        try {
+          const entry = await loadPhotoBlob(tvId);
+          state.currentId = tvId;
+          state.history.push(tvId);
+          if (state.history.length > 50) state.history.shift();
+          state.historyIdx = state.history.length - 1;
+          displayEntry(entry);
+        } catch {
+          // ignore transient load error
+        }
+      }
+    }
+    setInterval(syncFromTV, 1500);
+
+    // Controls wiring
+    $('nextBtn').addEventListener('click', async () => {
+      if (state.airplaying) {
+        await fetch('/api/hls/next', { method: 'POST' }).catch(() => {});
+        setTimeout(syncFromTV, 400);
+        return;
+      }
+      showNext();
+    });
+    $('prevBtn').addEventListener('click', () => showPrev());
+    $('playPauseBtn').addEventListener('click', () => setPlaying(!state.playing));
+
+    async function toggleShuffleMode() {
+      state.shuffle = !state.shuffle;
+      updateShuffleUI();
+
+      // Drop any queued future photos so the very next slide follows the new mode
+      // starting right from the currently showing photo.
+      state.queue = [];
+      if (state.historyIdx >= 0) {
+        state.history = state.history.slice(0, state.historyIdx + 1);
+      }
+
+      fetch('/api/hls/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: state.shuffle ? 'shuffle' : 'ordered',
+          anchor_id: state.airplaying ? null : state.currentId,
+        }),
+      }).catch(() => {});
+
+      await refillQueue();
+      preloadUpcoming();
+    }
+
+    shuffleBtn.addEventListener('click', toggleShuffleMode);
+
+    $('rescanBtn').addEventListener('click', async () => {
+      $('rescanBtn').textContent = 'Scanning…';
+      await fetch('/api/rescan', { method: 'POST' });
+      setTimeout(async () => {
+        await fetchStatus();
+        $('rescanBtn').textContent = 'Rescan';
+      }, 2000);
+    });
+
+    intervalSelect.addEventListener('change', () => {
+      state.intervalSec = parseInt(intervalSelect.value, 10);
+      localStorage.setItem('ps_interval', String(state.intervalSec));
+      state.timerStart = performance.now();
+      fetch('/api/hls/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slide_seconds: state.intervalSec }),
+      }).catch(() => {});
+    });
+
+    dateToggleBtn.addEventListener('click', () => {
+      state.showDate = !state.showDate;
+      localStorage.setItem('ps_date', state.showDate ? '1' : '0');
+      dateToggleBtn.classList.toggle('active', state.showDate);
+      if (!state.showDate) {
+        dateBadge.classList.add('hidden');
+      } else if (dateBadge.textContent) {
+        dateBadge.classList.remove('hidden');
+      }
+      fetch('/api/hls/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ show_date: state.showDate }),
+      }).catch(() => {});
+    });
+
+    $('fsBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); setPlaying(!state.playing); }
+      else if (e.key === 'ArrowRight') $('nextBtn').click();
+      else if (e.key === 'ArrowLeft') showPrev();
+      else if (e.key === 'f' || e.key === 'F') $('fsBtn').click();
+      else if (e.key === 's' || e.key === 'S') $('shuffleBtn').click();
+    });
+
+    // --- Direct Native Safari AirPlay ---
+    const supportsSafariAirPlay = typeof airplayVideo.webkitShowPlaybackTargetPicker === 'function';
+
+    if (supportsSafariAirPlay) {
+      airplayVideo.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', () => {
+        state.airplaying = Boolean(airplayVideo.webkitCurrentPlaybackTargetIsWireless);
+        airplayLabel.textContent = state.airplaying ? 'AirPlaying' : 'AirPlay';
+        stopAirplayBtn.style.display = state.airplaying ? '' : 'none';
+        if (state.airplaying) {
+          showToast('AirPlaying to TV — synced with TV');
+          airplayVideo.play().catch(() => {});
+          syncFromTV();
+        } else {
+          state.timerStart = performance.now();
+        }
+      });
+      airplayVideo.addEventListener('error', () => {
+        // Clear dead stream so the next AirPlay click starts cleanly
+        airplayVideo.removeAttribute('src');
+        airplayVideo.load();
+      });
+    }
+
+    airplayBtn.addEventListener('click', () => {
+      // Sync settings in background (do not await before webkitShowPlaybackTargetPicker,
+      // or Safari drops the user-gesture token and blocks the picker).
+      fetch('/api/hls/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slide_seconds: state.intervalSec,
+          show_date: state.showDate,
+          mode: state.shuffle ? 'shuffle' : 'ordered',
+          anchor_id: state.currentId,
+        }),
+      }).catch(() => {});
+
+      if (supportsSafariAirPlay) {
+        airplayVideo.muted = false;
+        airplayVideo.volume = 1.0;
+        if (!airplayVideo.getAttribute('src') || airplayVideo.error || airplayVideo.readyState === 0) {
+          airplayVideo.src = `${window.location.origin}/hls/master.m3u8?v=${Date.now()}`;
+          airplayVideo.load();
+        }
+        airplayVideo.play().catch(() => {});
+        airplayVideo.webkitShowPlaybackTargetPicker();
+      } else {
+        const fullUrl = `${window.location.origin}/hls/master.m3u8`;
+        navigator.clipboard?.writeText(fullUrl).catch(() => {});
+        showToast('Open in Safari for AirPlay (HLS URL copied)', 4000);
+      }
+    });
+
+    stopAirplayBtn.addEventListener('click', async () => {
+      state.airplaying = false;
+      airplayLabel.textContent = 'AirPlay';
+      stopAirplayBtn.style.display = 'none';
+      airplayVideo.pause();
+      airplayVideo.removeAttribute('src');
+      airplayVideo.load();
+      await fetch('/api/hls/stop', { method: 'POST' }).catch(() => {});
+      showToast('Stopped TV stream');
+    });
+
+    // Boot
+    (async () => {
+      await fetchStatus();
+      await showNext();
+      state.rafId = requestAnimationFrame(tick);
+      setInterval(fetchStatus, 30000);
+    })();
+  </script>
+</body>
+</html>

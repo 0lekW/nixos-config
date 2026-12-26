@@ -10,6 +10,7 @@
     ./monitoring
     ./media.nix
     ./apps.nix
+    ./photo-shuffle
     ./water-tank-level/tank-hub
     ./water-tank-level/tank-tui
   ];

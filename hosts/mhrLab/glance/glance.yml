@@ -19,6 +19,10 @@ pages:
                 url: https://photos.mhr.olek.co.nz
                 check-url: http://immich-server:2283
                 icon: si:immich
+              - title: Photo Shuffle
+                url: https://shuffle.mhr.olek.co.nz
+                check-url: http://192.168.0.200:8086/api/status
+                icon: mdi:play-box-multiple
               - title: Cameras
                 url: https://cameras.mhr.olek.co.nz
                 check-url: https://frigate:8971
