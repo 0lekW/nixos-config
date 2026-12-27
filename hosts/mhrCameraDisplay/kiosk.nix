@@ -3,14 +3,19 @@
 { pkgs, ... }:
 
 let
+  # mhrLab's static LAN address rather than its tailnet name: both boxes are on
+  # the same network, and routing the streams through Tailscale costs a fifth of
+  # a core in WireGuard encryption.
+  streamHost = "192.168.0.200:8554";
+
   # Substreams, not the 3840x2160 main ones: four 4K decodes are beyond a Pi 4
   # with no video decoder. go2rtc on mhrLab republishes them, so the NVR
   # password stays there.
   cams = [
-    "rtsp://mhrlab:8554/cam1_sub"
-    "rtsp://mhrlab:8554/cam2_sub"
-    "rtsp://mhrlab:8554/cam3_sub"
-    "rtsp://mhrlab:8554/cam4_sub"
+    "rtsp://${streamHost}/cam1_sub"
+    "rtsp://${streamHost}/cam2_sub"
+    "rtsp://${streamHost}/cam3_sub"
+    "rtsp://${streamHost}/cam4_sub"
   ];
 
   inputs = pkgs.lib.concatMapStringsSep " " (
@@ -29,17 +34,17 @@ let
     pkgs.lib.concatStringsSep ";" (map tile [ 0 1 2 3 ])
     + ";[t0][t1][t2][t3]xstack=inputs=4:layout=0_0|960_0|0_540|960_540[out]";
 
-  # The streams are unreachable until wifi and tailscaled come up, and without
-  # this the unit just dies and restarts a few times first. coreutils and bash
-  # need absolute paths: a systemd unit has neither on its PATH.
+  # The streams are unreachable until the network comes up, and without this the
+  # unit just dies and restarts a few times first. coreutils and bash need
+  # absolute paths: a systemd unit has neither on its PATH.
   waitForStreams = pkgs.writeShellScript "wait-for-streams" ''
     for _ in $(seq 1 60); do
-      if ${pkgs.coreutils}/bin/timeout 2 ${pkgs.bash}/bin/bash -c "cat < /dev/null > /dev/tcp/mhrlab/8554" 2>/dev/null; then
+      if ${pkgs.coreutils}/bin/timeout 2 ${pkgs.bash}/bin/bash -c "cat < /dev/null > /dev/tcp/192.168.0.200/8554" 2>/dev/null; then
         exit 0
       fi
       sleep 2
     done
-    echo "mhrlab:8554 unreachable after two minutes" >&2
+    echo "${streamHost} unreachable after two minutes" >&2
     exit 1
   '';
 
