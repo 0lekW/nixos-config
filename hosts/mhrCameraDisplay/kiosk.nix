@@ -1,71 +1,37 @@
-# Four cameras tiled fullscreen on the panel from boot. ffmpeg pulls and tiles
-# the streams, mpv draws the result straight to KMS/DRM with no compositor.
+# Fullscreen 2x2 camera wall from boot. mhrLab stitches the four substreams
+# into a single RTSP feed; mpv decodes and draws it straight to KMS/DRM.
 { pkgs, ... }:
 
 let
-  # mhrLab's static LAN address rather than its tailnet name: both boxes are on
-  # the same network, and routing the streams through Tailscale costs a fifth of
-  # a core in WireGuard encryption.
-  streamHost = "192.168.0.200:8554";
+  streamHost = "192.168.0.200";
+  streamPort = "8556";
+  streamUrl = "rtsp://${streamHost}:${streamPort}/cam_wall";
 
-  # Substreams, not the 3840x2160 main ones: four 4K decodes are beyond a Pi 4
-  # with no video decoder. go2rtc on mhrLab republishes them, so the NVR
-  # password stays there.
-  cams = [
-    "rtsp://${streamHost}/cam1_sub"
-    "rtsp://${streamHost}/cam2_sub"
-    "rtsp://${streamHost}/cam3_sub"
-    "rtsp://${streamHost}/cam4_sub"
-  ];
-
-  inputs = pkgs.lib.concatMapStringsSep " " (
-    url: "-rtsp_transport tcp -i ${url}"
-  ) cams;
-
-  # Must match what the cameras send; anything above it is dropped here.
-  fps = 15;
-
-  # Each camera fills a quarter of the panel. xstack needs its inputs on one
-  # clock, hence fps on every one. The 640x480 is a squashed 16:9, so
-  # stretching to 960x540 is correct.
-  tile =
-    i: "[${toString i}:v]fps=${toString fps},scale=960:540,setsar=1[t${toString i}]";
-  filter =
-    pkgs.lib.concatStringsSep ";" (map tile [ 0 1 2 3 ])
-    + ";[t0][t1][t2][t3]xstack=inputs=4:layout=0_0|960_0|0_540|960_540[out]";
-
-  # The streams are unreachable until the network comes up, and without this the
-  # unit just dies and restarts a few times first. coreutils and bash need
-  # absolute paths: a systemd unit has neither on its PATH.
   waitForStreams = pkgs.writeShellScript "wait-for-streams" ''
     for _ in $(seq 1 60); do
-      if ${pkgs.coreutils}/bin/timeout 2 ${pkgs.bash}/bin/bash -c "cat < /dev/null > /dev/tcp/192.168.0.200/8554" 2>/dev/null; then
+      if ${pkgs.coreutils}/bin/timeout 2 ${pkgs.bash}/bin/bash -c "cat < /dev/null > /dev/tcp/${streamHost}/${streamPort}" 2>/dev/null; then
         exit 0
       fi
       sleep 2
     done
-    echo "${streamHost} unreachable after two minutes" >&2
+    echo "${streamHost}:${streamPort} unreachable after two minutes" >&2
     exit 1
   '';
 
-  # mpv can tile this alone with --lavfi-complex, but four live inputs in one
-  # filter graph leaves it inventing timestamps. It gets no cache either:
-  # ffmpeg absorbs the jitter, and buffering raw 1080p again costs hundreds of
-  # megabytes.
+  # The tiled 1280x960 stream is squashed 16:9; GPU aspect override stretches
+  # it to fullscreen with no CPU scaling.
   wall = pkgs.writeShellScript "camera-wall" ''
-    ${pkgs.ffmpeg}/bin/ffmpeg -hide_banner -loglevel warning -nostdin \
-      ${inputs} \
-      -filter_complex "${filter}" \
-      -map "[out]" -an -c:v rawvideo -pix_fmt yuv420p -r ${toString fps} -f nut - \
-    | ${pkgs.mpv}/bin/mpv \
-        --vo=gpu --gpu-context=drm \
-        --hwdec=no --vd-lavc-threads=4 \
-        --no-audio --fullscreen \
-        --cache=no \
-        --no-osc --osd-level=0 \
-        --no-input-default-bindings --input-vo-keyboard=no \
-        --msg-level=all=warn \
-        -
+    exec ${pkgs.mpv}/bin/mpv \
+      --vo=gpu --gpu-context=drm \
+      --hwdec=no --vd-lavc-threads=4 \
+      --no-audio --fullscreen \
+      --video-aspect-override=16:9 \
+      --cache=no \
+      --demuxer-lavf-o=rtsp_transport=tcp \
+      --no-osc --osd-level=0 \
+      --no-input-default-bindings --input-vo-keyboard=no \
+      --msg-level=all=warn \
+      "${streamUrl}"
   '';
 in
 {
