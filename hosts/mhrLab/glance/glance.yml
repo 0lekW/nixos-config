@@ -80,6 +80,10 @@ pages:
             title: Machine Health
             source: https://graphs.mhr.olek.co.nz/d/b0519aa9-6513-44e4-9cf8-ccfbadd56389/node?orgId=1&kiosk=1&theme=dark
             height: 620
+          - type: iframe
+            title: Camera Display
+            source: https://graphs.mhr.olek.co.nz/d/d0519aa9-6513-44e4-9cf8-ccfbadd56391/camera-display?orgId=1&kiosk=1&theme=dark
+            height: 620
 
       - size: small
         widgets:

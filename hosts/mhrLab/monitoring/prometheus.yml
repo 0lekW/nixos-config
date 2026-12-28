@@ -5,7 +5,9 @@ global:
 scrape_configs:
   - job_name: "node"
     static_configs:
-      - targets: ["nodeexporter:9100"]
+      - targets:
+          - "nodeexporter:9100"
+          - "100.82.214.56:9100" # mhrCameraDisplay (Tailscale)
 
   - job_name: "tank-hub"
     static_configs:
