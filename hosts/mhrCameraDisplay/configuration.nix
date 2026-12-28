@@ -61,7 +61,10 @@
 
   # Wifi credentials stay in NetworkManager on disk: declaring the PSK needs
   # sops, which this host has no setup for.
-  networking.networkmanager.enable = true;
+  networking.networkmanager = {
+    enable = true;
+    wifi.powersave = false;
+  };
 
   # Native rather than the container the x86 hosts run, since Docker is off
   # here. Authenticate once with `sudo tailscale up`; the state in

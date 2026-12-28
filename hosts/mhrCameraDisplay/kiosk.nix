@@ -27,7 +27,7 @@ let
       --no-audio --fullscreen \
       --video-aspect-override=16:9 \
       --cache=no \
-      --demuxer-lavf-o=rtsp_transport=tcp \
+      --demuxer-lavf-o=rtsp_transport=tcp,timeout=10000000 \
       --no-osc --osd-level=0 \
       --no-input-default-bindings --input-vo-keyboard=no \
       --msg-level=all=warn \
