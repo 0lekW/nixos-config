@@ -10,7 +10,9 @@ let
     "rtsp://127.0.0.1:8554/cam3_sub"
     "rtsp://127.0.0.1:8554/cam4_sub"
   ];
-  inputs = pkgs.lib.concatMapStringsSep " " (url: "-rtsp_transport tcp -i ${url}") cams;
+  inputs = pkgs.lib.concatMapStringsSep " " (
+    url: "-probesize 200000 -analyzeduration 200000 -rtsp_transport tcp -i ${url}"
+  ) cams;
   tile = i: "[${toString i}:v]fps=${toString fps}[t${toString i}]";
   filter =
     pkgs.lib.concatStringsSep ";" (map tile [ 0 1 2 3 ])
