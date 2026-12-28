@@ -15,8 +15,8 @@ in
       "/var/lib/ollama:/root/.ollama"
     ];
     environment = {
-      # Keep the model resident; cold reloads are ~60s on CPU.
-      OLLAMA_KEEP_ALIVE = "24h";
+      # Keep the model resident for 2h between prompts; cold reloads are ~60s on CPU.
+      OLLAMA_KEEP_ALIVE = "2h";
       # One request at a time: each slot gets its own KV cache.
       OLLAMA_NUM_PARALLEL = "1";
       OLLAMA_MAX_LOADED_MODELS = "1";
