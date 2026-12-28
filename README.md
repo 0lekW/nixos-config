@@ -36,12 +36,14 @@ My personal NixOS flake-based system configurations.
 - **[cjsonfmt-ui](https://github.com/0lekW/cjsonfmt-ui)** — Web UI for [cjsonfmt](https://github.com/0lekW/cjsonfmt) at `https://json.olek.co.nz` or `http://<homelab-ip>:8761`
 - **[oleks-closet](https://github.com/0lekW/oleks-closet)** — Wardrobe viewer and outfit designer at `https://closet.olek.co.nz` or `http://<homelab-ip>:8762`
 - **Vikunja** — Task manager at `https://tasks.olek.co.nz` or `http://<homelab-ip>:8763`
-- **[Wealthfolio](https://wealthfolio.app)** — Personal finance and investment tracker at `https://wealth.olek.co.nz` or `http://<homelab-ip>:8764`
-- **[openGym](https://github.com/DuarteSantos8/openGym)** — Workout and body-weight tracker at `https://gym.olek.co.nz` or `http://<homelab-ip>:8765`
+- **Wealthfolio** — Personal finance and investment tracker at `https://wealth.olek.co.nz` or `http://<homelab-ip>:8764`
+- **openGym** — Workout and body-weight tracker at `https://gym.olek.co.nz` or `http://<homelab-ip>:8765`
 - **Habits** — Daily routine, water/food log, and habit tracker (built locally from `~/Git/habits`) at `https://habits.olek.co.nz` or `http://<homelab-ip>:8766`
 
 **To-do (homelab):**
 - [x] Add HDDs to machine
+- [ ] Consider GPU for local LLM inference
+- [ ] Consider [wolf](https://github.com/games-on-whales/wolf) for game streaming
 
 ### homelab_zfs
 **Hardware:** Intel(R) Xeon(R) E E-2414, 32GB DDR5 RAM, 4x460GB SSD.
@@ -71,6 +73,7 @@ My personal NixOS flake-based system configurations.
 - **Dozzle** — Container logs at `https://dozzle.mhr.olek.co.nz` or `http://192.168.0.200:8087`
 - **Immich** — Photos at `https://photos.mhr.olek.co.nz` or `http://192.168.0.200:2283`
 - **Frigate** — Cameras at `https://cameras.mhr.olek.co.nz` or `http://192.168.0.200:8971`
+- **camera-wall** — go2rtc + ffmpeg service on `192.168.0.200:8556` that stitches the four Frigate substreams into a single 2x2 RTSP stream (`cam_wall`) on demand for mhrCameraDisplay
 - **qBittorrent** — Torrents at `https://torrent.mhr.olek.co.nz` or `http://192.168.0.200:8081`
 - **Prowlarr** — Indexer manager at `https://prowlarr.mhr.olek.co.nz` or `http://192.168.0.200:9696`
 - **FlareSolverr** — Cloudflare proxy for Prowlarr (internal on `mhrlab:8191`)
@@ -88,8 +91,8 @@ My personal NixOS flake-based system configurations.
 **Hardware:** Raspberry Pi 4 Model B (1GB), 32GB microSD, 14" NT140FHM-N47 eDP panel on an HDMI->eDP controller board.
 **Purpose:** Wall display at the same location as mhrLab, showing the four cameras live.
 
-- **camera-wall** (`kiosk.nix`) — ffmpeg tiles the four camera substreams into one 1080p picture, mpv draws it straight to KMS/DRM on tty1. No X server or compositor, and no web UI
-- **Streams** — Pulled from mhrLab's go2rtc as `cam1_sub`..`cam4_sub`, 640x480 at 15fps, over the LAN at `192.168.0.200:8554` rather than the tailnet.
+- **camera-wall** (`kiosk.nix`) — mpv decodes the pre-tiled 2x2 stream from mhrLab and draws it straight to KMS/DRM on tty1 (GPU-stretched to 16:9 fullscreen). No X server or compositor, and no web UI
+- **Stream** — Pulled from mhrLab's go2rtc (`camera-wall.nix`) as `cam_wall` over the LAN at `192.168.0.200:8556` rather than the tailnet; mhrLab handles stitching the four Frigate substreams on demand
 - **Tailscale** — Joins the tailnet as `mhrcameradisplay`
 
 **To-do (mhrCameraDisplay):**
@@ -148,5 +151,5 @@ sops secrets/<hostname>.yaml
 ---
 
 ## Repository To-do
-- [ ] Create profiles for future machines (Desktop)
+- [ ] Create profiles for future machines
 - [ ] Include photos of hardware and dashboard
