@@ -1,0 +1,110 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: host-health
+    folder: Alerts
+    interval: 1m
+    rules:
+      - uid: homelab_host_down
+        title: Host Down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: eeyqekat80mwwb
+            model:
+              editorMode: code
+              expr: up{job="node"}
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              reducer: last
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              type: threshold
+        noDataState: Alerting
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: "Host {{ $labels.instance }} has been unreachable for 5 minutes."
+        labels:
+          severity: critical
+
+      - uid: homelab_high_temp
+        title: High CPU Temp
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: eeyqekat80mwwb
+            model:
+              editorMode: code
+              expr: max by (instance) (node_hwmon_temp_celsius{chip=~"pci0000:00_0000:00:18_3|platform_coretemp_0",sensor="temp1"} or node_thermal_zone_temp{type="cpu-thermal",zone="0"})
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              reducer: last
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 80
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: "Host {{ $labels.instance }} CPU temp exceeded 80C for 5 minutes."
+        labels:
+          severity: warning

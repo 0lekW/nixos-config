@@ -1,6 +1,6 @@
 # Metrics and dashboards. Scrape config and dashboard JSON live beside this file.
 # the provisioned datasource and dashboards, and the containers below.
-{ ... }:
+{ config, ... }:
 
 {
   virtualisation.oci-containers.containers = {
@@ -58,6 +58,7 @@
         "${./grafana/provisioning}:/etc/grafana/provisioning:ro"
         "${./grafana/dashboards}:/etc/grafana/dashboards:ro"
       ];
+      environmentFiles = [ config.sops.secrets.grafana_env.path ];
       environment = {
         TZ = "Pacific/Auckland";
         GF_SECURITY_ALLOW_EMBEDDING = "true";
@@ -81,6 +82,8 @@
     };
 
   };
+
+  sops.secrets.grafana_env = { };
 
   # Prometheus runs as nobody, Grafana as uid 472, hence the odd owners.
   systemd.tmpfiles.rules = [

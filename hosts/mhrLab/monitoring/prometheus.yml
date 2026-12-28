@@ -8,6 +8,7 @@ scrape_configs:
       - targets:
           - "nodeexporter:9100"
           - "100.82.214.56:9100" # mhrCameraDisplay (Tailscale)
+          - "100.127.224.103:9100" # homelab (Tailscale)
 
   - job_name: "tank-hub"
     static_configs:
