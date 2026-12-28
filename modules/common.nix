@@ -46,6 +46,9 @@
   };
   services.fail2ban.enable = true;
 
+  # Compressed in-RAM swap: zero SSD/SD wear, safe on ZFS, prevents sudden OOM kills.
+  zramSwap.enable = true;
+
   virtualisation.docker.enable = true;
   virtualisation.docker.rootless = {
     enable = true;

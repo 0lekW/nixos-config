@@ -93,9 +93,8 @@
   # Unattended `nixos-rebuild` over SSH.
   security.sudo.wheelNeedsPassword = false;
 
-  # 1GB of RAM: nix evaluation alone OOMs without swap. zram takes most of it,
-  # the SD card file is the backstop for build peaks.
-  zramSwap.enable = true;
+  # 1GB of RAM: nix evaluation alone OOMs without swap. common.nix enables zram
+  # to take most of it; the SD card file is the backstop for build peaks.
   swapDevices = [
     {
       device = "/swapfile";
