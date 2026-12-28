@@ -50,8 +50,8 @@ in
       extraOptions = [ "--network=mhrlab" ];
     };
 
-    # Joins the tailnet as a plain node. No subnet route: the only thing that
-    # needs reaching from outside is this box, at its tailnet address.
+    # Advertises only this host's LAN IP so *.mhr.olek.co.nz resolves over
+    # Tailscale without routing the rest of 192.168.0.0/24.
     tailscale = {
       image = "tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45";
       volumes = [
@@ -64,6 +64,7 @@ in
         TS_HOSTNAME = "mhrlab";
         TS_USERSPACE = "false";
         TS_ACCEPT_DNS = "false";
+        TS_ROUTES = "192.168.0.200/32";
         TS_EXTRA_ARGS = "--reset";
         TS_SERVE_CONFIG = "/config/serve.json";
       };
