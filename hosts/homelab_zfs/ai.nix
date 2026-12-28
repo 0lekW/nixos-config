@@ -2,7 +2,10 @@
 { pkgs, ... }:
 
 let
-  model = "qwen3:30b-a3b";
+  models = [
+    "flint-1.1:latest"
+    "qwen3.6:35b-a3b-coding"
+  ];
 in
 {
   virtualisation.oci-containers.containers.ollama = {
@@ -12,22 +15,23 @@ in
       "/var/lib/ollama:/root/.ollama"
     ];
     environment = {
-      # Keep the model resident; cold reloads are ~30s on CPU.
+      # Keep the model resident; cold reloads are ~60s on CPU.
       OLLAMA_KEEP_ALIVE = "24h";
       # One request at a time: each slot gets its own KV cache.
       OLLAMA_NUM_PARALLEL = "1";
       OLLAMA_MAX_LOADED_MODELS = "1";
-      # Smaller KV cache so bigger contexts fit in 32GB RAM.
+      # Quantized KV cache + flash attention so 128K context fits cleanly in 32GB RAM.
       OLLAMA_FLASH_ATTENTION = "1";
+      OLLAMA_KV_CACHE_TYPE = "q8_0";
       # Default context when a client doesn't specify num_ctx.
-      OLLAMA_CONTEXT_LENGTH = "8192";
+      OLLAMA_CONTEXT_LENGTH = "131072";
     };
     autoStart = true;
   };
 
-  # Pull the model once the container's HTTP API is up; idempotent.
+  # Pull the configured models once the container's HTTP API is up; idempotent.
   systemd.services.ollama-model-pull = {
-    description = "Ensure Ollama has ${model} downloaded";
+    description = "Ensure Ollama has configured models downloaded";
     after = [ "docker-ollama.service" ];
     wants = [ "docker-ollama.service" ];
     wantedBy = [ "multi-user.target" ];
@@ -35,7 +39,7 @@ in
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      # Image pull on first run plus the model pull can take a while.
+      # Image pull on first run plus model pulls can take a while.
       TimeoutStartSec = "3h";
     };
     script = ''
@@ -52,16 +56,18 @@ in
         exit 1
       fi
 
-      if curl -s http://localhost:11434/api/tags | grep -q '"name":"${model}"'; then
-        echo "${model} already present"
-        exit 0
-      fi
+      for model in ${builtins.concatStringsSep " " models}; do
+        if curl -s http://localhost:11434/api/tags | grep -q "\"name\":\"$model\""; then
+          echo "$model already present"
+          continue
+        fi
 
-      echo "Pulling ${model}..."
-      curl -sf -X POST http://localhost:11434/api/pull \
-        --data '{"name":"${model}","stream":false}' \
-        -o /dev/null
-      echo "Pull complete"
+        echo "Pulling $model..."
+        curl -sf -X POST http://localhost:11434/api/pull \
+          --data "{\"name\":\"$model\",\"stream\":false}" \
+          -o /dev/null
+        echo "Pull complete: $model"
+      done
     '';
   };
 
