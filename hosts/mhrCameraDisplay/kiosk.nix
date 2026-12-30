@@ -6,6 +6,7 @@ let
   streamHost = "192.168.0.200";
   streamPort = "8556";
   streamUrl = "rtsp://${streamHost}:${streamPort}/cam_wall";
+  ipcSocket = "/run/camera-wall/mpv.sock";
 
   waitForStreams = pkgs.writeShellScript "wait-for-streams" ''
     for _ in $(seq 1 60); do
@@ -30,8 +31,52 @@ let
       --demuxer-lavf-o=rtsp_transport=tcp,timeout=10000000 \
       --no-osc --osd-level=0 \
       --no-input-default-bindings --input-vo-keyboard=no \
+      --input-ipc-server="${ipcSocket}" \
       --msg-level=all=warn \
       "${streamUrl}"
+  '';
+
+  # mpv can wedge on a corrupted RTSP packet after a Wi-Fi blip without
+  # exiting, so systemd's Restart=always never fires. Poll mpv's frame counter
+  # over IPC and restart camera-wall if it stops advancing or stops replying.
+  watchdog = pkgs.writeShellScript "camera-wall-watchdog" ''
+    set -eu
+    state_file="/run/camera-wall-watchdog/state"
+
+    if ! ${pkgs.systemd}/bin/systemctl is-active --quiet camera-wall.service; then
+      ${pkgs.coreutils}/bin/rm -f "$state_file"
+      exit 0
+    fi
+
+    inv="$(${pkgs.systemd}/bin/systemctl show -p InvocationID --value camera-wall.service)"
+    frame="$(
+      printf '{"command":["get_property","estimated-frame-number"],"request_id":1}\n' \
+        | ${pkgs.coreutils}/bin/timeout 5 ${pkgs.socat}/bin/socat -t 1 - "UNIX-CONNECT:${ipcSocket}" 2>/dev/null \
+        | ${pkgs.jq}/bin/jq -r 'select(.request_id == 1) | .data // empty' 2>/dev/null \
+        | ${pkgs.coreutils}/bin/head -n 1 \
+        || true
+    )"
+
+    prev_inv=""
+    prev_frame=""
+    if [ -r "$state_file" ]; then
+      read -r prev_inv prev_frame < "$state_file" || true
+    fi
+
+    # First check for a fresh service start: record baseline so mpv gets a full
+    # interval to connect and decode its first frames.
+    if [ "$inv" != "$prev_inv" ]; then
+      printf '%s %s\n' "$inv" "$frame" > "$state_file"
+      exit 0
+    fi
+
+    if [ -z "$frame" ] || [ "$frame" = "$prev_frame" ]; then
+      echo "camera-wall stalled (frame=''${frame:-none}, prev=''${prev_frame:-none}); restarting" >&2
+      ${pkgs.coreutils}/bin/rm -f "$state_file"
+      exec ${pkgs.systemd}/bin/systemctl restart camera-wall.service
+    fi
+
+    printf '%s %s\n' "$inv" "$frame" > "$state_file"
   '';
 in
 {
@@ -80,8 +125,9 @@ in
         "tty"
       ];
 
-      # Somewhere for mpv's shader cache.
+      # Somewhere for mpv's shader cache and IPC socket.
       CacheDirectory = "camera-wall";
+      RuntimeDirectory = "camera-wall";
       Environment = [ "XDG_CACHE_HOME=/var/cache/camera-wall" ];
 
       TTYPath = "/dev/tty1";
@@ -100,6 +146,26 @@ in
       TimeoutStartSec = 180;
       ExecStartPre = "${waitForStreams}";
       ExecStart = "${wall}";
+    };
+  };
+
+  systemd.services.camera-wall-watchdog = {
+    description = "Restart camera-wall if mpv stops decoding frames";
+    serviceConfig = {
+      Type = "oneshot";
+      RuntimeDirectory = "camera-wall-watchdog";
+      RuntimeDirectoryPreserve = "yes";
+      ExecStart = "${watchdog}";
+    };
+  };
+
+  systemd.timers.camera-wall-watchdog = {
+    description = "Poll camera-wall playback progress";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "1min";
+      OnUnitActiveSec = "30s";
+      AccuracySec = "5s";
     };
   };
 }
