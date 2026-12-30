@@ -6,10 +6,46 @@ let
     "flint-1.1:latest"
     "qwen3.6:35b-a3b-coding"
   ];
+
+  # Direct HuggingFace GGUF models (avoids HF's OCI gateway redirect bug on small files).
+  hfGgufModels = [
+    {
+      name = "marlin-4b:latest";
+      file = "Marlin-4B-Q4_K_M.gguf";
+      url = "https://huggingface.co/SimeronAI/Marlin-4B/resolve/main/Marlin-4B-Q4_K_M.gguf";
+      sha256 = "0cc87d65eadfa1323765ff362e1e21645d139e5ebb1487c8a382c6667a63faa6";
+    }
+    {
+      name = "marlin-9b:latest";
+      file = "Marlin-9B-Q4_K_M.gguf";
+      url = "https://huggingface.co/SimeronAI/Marlin-9B/resolve/main/Marlin-9B-Q4_K_M.gguf";
+      sha256 = "9f9ad896515efa20d7188198c3d7e24a937a91c471318f7b69d5d7766b3bd1df";
+    }
+  ];
+
+  hfPullBlock = pkgs.lib.concatMapStringsSep "\n" (m: ''
+    if curl -s http://localhost:11434/api/tags | grep -q '"name":"${m.name}"'; then
+      echo "${m.name} already present"
+    else
+      blob="/var/lib/ollama/models/blobs/sha256-${m.sha256}"
+      if [ ! -f "$blob" ]; then
+        echo "Downloading ${m.file}..."
+        mkdir -p /var/lib/ollama/models/blobs
+        curl -fL "${m.url}" -o "$blob.part"
+        mv "$blob.part" "$blob"
+      fi
+      echo "Creating ${m.name}..."
+      curl -sf -X POST http://localhost:11434/api/create \
+        -H "Content-Type: application/json" \
+        --data '{"model":"${m.name}","files":{"${m.file}":"sha256:${m.sha256}"},"system":"Think concisely and directly inside <think>. Give a clear final answer.","parameters":{"temperature":0.0},"stream":false}' \
+        -o /dev/null
+      echo "Create complete: ${m.name}"
+    fi
+  '') hfGgufModels;
 in
 {
   virtualisation.oci-containers.containers.ollama = {
-    image = "ollama/ollama:0.40.15@sha256:a717bfc1c56acfc2e85d3109bd40a7646258ec9062c40cea83b9ed0927eb4223";
+    image = "ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5";
     ports = [ "11434:11434" ];
     volumes = [
       "/var/lib/ollama:/root/.ollama"
@@ -68,6 +104,8 @@ in
           -o /dev/null
         echo "Pull complete: $model"
       done
+
+      ${hfPullBlock}
     '';
   };
 
