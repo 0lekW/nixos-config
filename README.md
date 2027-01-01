@@ -40,10 +40,13 @@ My personal NixOS flake-based system configurations.
 - **openGym** — Workout and body-weight tracker at `https://gym.olek.co.nz` or `http://<homelab-ip>:8765`
 - **Habits** — Daily routine, water/food log, and habit tracker (built locally from `~/Git/habits`) at `https://habits.olek.co.nz` or `http://<homelab-ip>:8766`
 
+**Gaming** (`gaming.nix`)
+- **[Wolf](https://github.com/games-on-whales/wolf)** — Headless Moonlight game streaming (Steam Big Picture / RetroArch) over the LAN
+
 **To-do (homelab):**
 - [x] Add HDDs to machine
 - [ ] Consider GPU for local LLM inference
-- [ ] Consider [wolf](https://github.com/games-on-whales/wolf) for game streaming
+- [x] Consider [wolf](https://github.com/games-on-whales/wolf) for game streaming
 
 ### homelab_zfs
 **Hardware:** Intel(R) Xeon(R) E E-2414, 32GB DDR5 RAM, 4x460GB SSD.
@@ -118,6 +121,7 @@ hosts/<host>/          hardware, networking, anything host-specific
   ai.nix               services grouped by theme
   network.nix
   apps.nix
+  gaming.nix
 ```
 
 Each service module declares its own containers, directories, firewall ports and

@@ -11,6 +11,7 @@
     ./ai.nix
     ./network.nix
     ./apps.nix
+    ./gaming.nix
   ];
 
   networking.hostName = "nixos_homelab";
