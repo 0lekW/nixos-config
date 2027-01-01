@@ -7,3 +7,8 @@ contactPoints:
         type: discord
         settings:
           url: ${DISCORD_WEBHOOK_URL}
+          title: >-
+            {{ if eq .Status "firing" }}🔴 FIRING{{ else }}🟢 RESOLVED{{ end }}: {{ .CommonLabels.alertname }}{{ if .CommonLabels.host }} — {{ .CommonLabels.host }}{{ else if .CommonLabels.instance }} — {{ .CommonLabels.instance }}{{ end }}
+          message: >-
+            {{ range .Alerts }}{{ if .Annotations.summary }}{{ .Annotations.summary }}{{ else }}{{ .Labels.alertname }} ({{ .Labels.instance }}){{ end }}
+            {{ end }}

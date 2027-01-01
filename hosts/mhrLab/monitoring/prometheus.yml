@@ -5,10 +5,15 @@ global:
 scrape_configs:
   - job_name: "node"
     static_configs:
-      - targets:
-          - "nodeexporter:9100"
-          - "100.82.214.56:9100" # mhrCameraDisplay (Tailscale)
-          - "100.127.224.103:9100" # homelab (Tailscale)
+      - targets: ["nodeexporter:9100"]
+        labels:
+          host: "mhrLab"
+      - targets: ["100.82.214.56:9100"]
+        labels:
+          host: "mhrCameraDisplay"
+      - targets: ["100.127.224.103:9100"]
+        labels:
+          host: "homelab"
 
   - job_name: "tank-hub"
     static_configs:

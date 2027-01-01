@@ -6,7 +6,7 @@ groups:
     interval: 1m
     rules:
       - uid: mhrlab_homelab_down
-        title: homelab Down
+        title: Host Down
         condition: C
         data:
           - refId: A
@@ -58,7 +58,7 @@ groups:
           severity: critical
 
       - uid: mhrlab_homelab_high_temp
-        title: homelab High CPU Temp
+        title: High CPU Temp
         condition: C
         data:
           - refId: A
@@ -105,6 +105,6 @@ groups:
         execErrState: Error
         for: 5m
         annotations:
-          summary: "homelab CPU temp exceeded 80C for 5 minutes."
+          summary: 'homelab CPU temp is {{ printf "%.1f" $values.B.Value }}°C (above 80°C for 5 minutes).'
         labels:
           severity: warning
